@@ -288,14 +288,16 @@ def slim(model):
     device = flow_p.device
     tok.to("cpu")
     stock_prepare = model.prepare_conditionals
+    lock = threading.Lock()  # else one request moves the tokenizer to the CPU while another uses it
 
     def prepare_conditionals(*args, **kw):
-        tok.to(device)
-        try:
-            return stock_prepare(*args, **kw)
-        finally:
-            tok.to("cpu")
-            torch.cuda.empty_cache()
+        with lock:
+            tok.to(device)
+            try:
+                return stock_prepare(*args, **kw)
+            finally:
+                tok.to("cpu")
+                torch.cuda.empty_cache()
 
     model.prepare_conditionals = prepare_conditionals
     torch.cuda.empty_cache()
