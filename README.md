@@ -36,7 +36,7 @@ This server is based on the architecture and UI of our [Dia-TTS-Server](https://
 
 v2.0 ships the complete Chatterbox family on every major GPU stack behind one OpenAI-compatible API and Web UI. The headline themes:
 
-- **DGX Spark / sm_121 support** via the new `docker-compose-cu130.yml` (CUDA 13.0, PyTorch 2.10). RTX 30/40/50 keep using cu121 / cu128.
+- **DGX Spark / sm_121 support** via the new `docker-compose-cu130.yml` (CUDA 13.0, PyTorch 2.11). RTX 20/30/40 use cu126 (`requirements-nvidia.txt`); RTX 50 uses cu128.
 - **AMD Strix Halo support** via `docker-compose-strixhalo.yml` (ROCm 7.2, `HSA_OVERRIDE_GFX_VERSION=11.0.0`).
 - **Streaming `/tts` endpoint** — opt-in `stream: true` parameter returns a `StreamingResponse` that flushes WAV bytes per chunk with 20 ms crossfades. Default behavior unchanged.
 - **Voice conditioning cache** — repeated requests against the same reference voice skip re-encoding. Real latency win for batch / OpenAI-endpoint workflows.
@@ -105,8 +105,8 @@ See the [v2.0.0 release notes](https://github.com/devnen/Chatterbox-TTS-Server/r
 - **Docker CPU:** New lightweight `Dockerfile.cpu` based on `python:3.10-slim` instead of the 4GB+ NVIDIA CUDA base image. `docker-compose-cpu.yml` now uses this smaller image. Removed deprecated `version` tags from all docker-compose files.
 - **config.yaml:** Default device changed from `cuda` to `auto` for correct auto-detection on all hardware (CUDA, MPS, CPU).
 - **Python version:** **Python 3.10 is required** — it is the only version with pre-built wheels for all dependencies (torch, torchvision, ONNX). Python 3.11+ may fail due to missing wheels. The Windows launcher's Portable Mode handles this automatically by using an embedded Python 3.10 runtime.
-- **Blackwell (CUDA 12.8):** Fixed `requirements-nvidia-cu128.txt` to properly install PyTorch 2.9.0 with CUDA 12.8 (`sm_120` support) for RTX 5060 Ti, 5070, 5070 Ti, 5080, and 5090 GPUs. The `Dockerfile.cu128` now correctly installs chatterbox with `--no-deps` to prevent PyTorch downgrade.
-- **AMD ROCm:** Fixed ROCm installation by switching to PyTorch's official ROCm 6.1 wheel index (`torch==2.5.1+rocm6.1`), which resolves the previous `torch==2.6.0` / `torchaudio==2.5.1` version conflict. A new `requirements-rocm-init.txt` installs the ROCm PyTorch stack before other dependencies. Both `Dockerfile.rocm` and `start.py` now use a two-step install to prevent pip from replacing ROCm torch wheels with CPU-only versions.
+- **Blackwell (CUDA 12.8):** Fixed `requirements-nvidia-cu128.txt` to properly install PyTorch with CUDA 12.8 (`sm_120` support; now pinned to 2.11.0) for RTX 5060 Ti, 5070, 5070 Ti, 5080, and 5090 GPUs. The `Dockerfile.cu128` now correctly installs chatterbox with `--no-deps` to prevent PyTorch downgrade.
+- **AMD ROCm:** Fixed ROCm installation by switching to PyTorch's official ROCm wheel index (now `torch==2.11.0+rocm7.2`), which resolves the previous `torch==2.6.0` / `torchaudio==2.5.1` version conflict. A new `requirements-rocm-init.txt` installs the ROCm PyTorch stack before other dependencies. Both `Dockerfile.rocm` and `start.py` now use a two-step install to prevent pip from replacing ROCm torch wheels with CPU-only versions.
 - Thanks to community contributors in issues #20, #23, #44, #58, #64, #79, #89, #92, #93, #98, #105, #107, #109, #113, #114, #121, and #122 for testing and reporting solutions.
 
 ### 🧰 Automated launcher + easy updates
@@ -267,9 +267,9 @@ This server application enhances the underlying `chatterbox-tts` engine with the
 | Hardware | Installation Option | Requirements File | Driver Requirement |
 |----------|--------------------|--------------------|-------------------|
 | CPU Only | `--cpu` | requirements.txt | None |
-| NVIDIA RTX 20/30/40 | `--nvidia` | requirements-nvidia.txt | 525+ |
+| NVIDIA RTX 20/30/40 | `--nvidia` | requirements-nvidia.txt (torch 2.11, CUDA 12.6) | 525+ |
 | NVIDIA RTX 5090 / Blackwell (sm_120) | `--nvidia-cu128` | requirements-nvidia-cu128.txt (torch 2.11, CUDA 12.8) | 570+ |
-| NVIDIA DGX Spark / GB10 (sm_121) | Docker only | requirements-nvidia-cu130.txt (torch 2.10, CUDA 13.0) | 580+ |
+| NVIDIA DGX Spark / GB10 (sm_121) | Docker only | requirements-nvidia-cu130.txt (torch 2.11, CUDA 13.0) | 580+ |
 | AMD RX 6000/7000 (Linux) | `--rocm` | requirements-rocm.txt | ROCm 6.4+ |
 | AMD Strix Halo (Ryzen AI MAX+) | Docker only | requirements-strixhalo.txt (ROCm 7.2) | ROCm 7.2+ |
 | AMD RX 9000 series / RDNA4 (Linux) | Docker only | requirements-rdna4-init.txt (ROCm 7.2) | ROCm 7.2+ |
@@ -337,7 +337,7 @@ chmod +x start.sh
    [3] NVIDIA GPU (CUDA 12.8)
        For RTX 5090 / Blackwell GPUs only
 
-   [4] AMD GPU (ROCm 6.4)
+   [4] AMD GPU (ROCm 7.2)
        For AMD GPUs on Linux
 
    Enter choice [2]: 
@@ -592,9 +592,9 @@ See [README_CUDA128.md](README_CUDA128.md) for detailed setup instructions and t
 
 ### **Option 2c: NVIDIA GPU with CUDA 13.0 (DGX Spark / sm_121)**
 
-> **Note:** Use this for **NVIDIA DGX Spark / GB10** hardware (compute capability `sm_121`). RTX 5090 stays on cu128 (Option 2b); RTX 30/40 stays on cu121 (Option 2).
+> **Note:** Use this for **NVIDIA DGX Spark / GB10** hardware (compute capability `sm_121`). RTX 5090 stays on cu128 (Option 2b); RTX 20/30/40 stays on cu126 (Option 2).
 
-For users on the very latest NVIDIA stack who need CUDA 13.0 and PyTorch 2.10.
+For users on the very latest NVIDIA stack who need CUDA 13.0 and PyTorch 2.11.
 
 **Prerequisites:**
 - NVIDIA DGX Spark / GB10 or other sm_121-capable hardware
@@ -1367,7 +1367,7 @@ lspci | grep VGA
 ### General Issues
 
 *   **ONNX / wheel build failures:** This is usually caused by using Python 3.11+ which lacks pre-built wheels. Use Python 3.10 and ensure `onnx==1.17.0` is pinned. The updated requirements files handle this automatically.
-*   **"No matching distribution found for torchvision" or "torch==2.5.1+cu121":** You're likely on Python 3.11+ which doesn't have pre-built wheels for all pinned dependencies. Use Python 3.10 or the Windows launcher's Portable Mode which handles this automatically.
+*   **"No matching distribution found for torchvision" or "torch==2.11.0+cu126":** You're likely on Python 3.11+ which doesn't have pre-built wheels for all pinned dependencies. Use Python 3.10 or the Windows launcher's Portable Mode which handles this automatically.
 *   **Import Errors (e.g., `chatterbox-tts`, `librosa`):** Ensure virtual environment is active and dependencies installed successfully. Try reinstalling: `python start.py --reinstall`
 *   **`libsndfile` Error (Linux):** Run `sudo apt install libsndfile1`.
 *   **Model Download Fails:** Check internet connection. `ChatterboxTTS.from_pretrained()` will attempt to download from Hugging Face Hub. Ensure `model.repo_id` in `config.yaml` is correct.

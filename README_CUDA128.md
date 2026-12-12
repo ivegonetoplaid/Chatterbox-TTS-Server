@@ -261,7 +261,7 @@ Subsequent starts will be much faster.
 | GPU Generation | Architecture | Compute Capability | Installation Option | PyTorch Version |
 |----------------|--------------|-------------------|---------------------|-----------------|
 | RTX 5090 / Blackwell | Blackwell | sm_120 | `--nvidia-cu128` | 2.11.0+cu128 |
-| DGX Spark / GB10 | Blackwell | sm_121 | Docker `cu130` | 2.10.0+cu130 |
+| DGX Spark / GB10 | Blackwell | sm_121 | Docker `cu130` | 2.11.0+cu130 |
 | RTX 4090 / Ada | Ada Lovelace | sm_89 | `--nvidia` | 2.11.0+cu126 |
 | RTX 3090 / Ampere | Ampere | sm_86 | `--nvidia` | 2.11.0+cu126 |
 | RTX 2080 / Turing | Turing | sm_75 | `--nvidia` | 2.11.0+cu126 |
@@ -329,7 +329,7 @@ docker compose up -d
 
 ## See also
 
-- For **DGX Spark / GB10 (sm_121)** which needs CUDA 13.0 + PyTorch 2.10, use `docker-compose-cu130.yml` instead. The general install flow in the main README's "Option 2c" covers it.
+- For **DGX Spark / GB10 (sm_121)** which needs CUDA 13.0 + PyTorch 2.11, use `docker-compose-cu130.yml` instead. The general install flow in the main README's "Option 2c" covers it.
 - For **AMD Strix Halo (Ryzen AI MAX+)**, see `docker-compose-strixhalo.yml` and "Option 5" in the main README.
 
 ## Additional Resources

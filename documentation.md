@@ -285,7 +285,7 @@ Refer to `requirements.txt` [1] for the complete list.
 
 ## 4. Installation and Setup
 
-This section details the **manual / advanced** installation path. For most users, the recommended path is the automated launcher (`python start.py` on any OS, or `start.bat` / `start.sh`) documented in the main [README.md](README.md#-installation-and-setup), which covers Portable Mode on Windows and all six hardware paths (CPU, NVIDIA cu121 / cu128 / cu130, AMD ROCm, AMD Strix Halo, Apple MPS). The instructions below are kept for users who prefer to manage the venv and requirements directly.
+This section details the **manual / advanced** installation path. For most users, the recommended path is the automated launcher (`python start.py` on any OS, or `start.bat` / `start.sh`) documented in the main [README.md](README.md#-installation-and-setup), which covers Portable Mode on Windows and all six hardware paths (CPU, NVIDIA cu126 / cu128 / cu130, AMD ROCm, AMD Strix Halo, Apple MPS). The instructions below are kept for users who prefer to manage the venv and requirements directly.
 
 ### 4.1 Prerequisites Checklist
 
@@ -358,13 +358,13 @@ The `chatterbox-tts` engine and this server rely on PyTorch. To enable CUDA acce
     *   **Your OS:** Select your operating system (Linux or Windows).
     *   **Package:** Pip
     *   **Language:** Python
-    *   **Compute Platform:** Select a CUDA version (e.g., CUDA 11.8, CUDA 12.1). **Crucially, choose a CUDA version that is compatible with (less than or equal to) the CUDA version reported by your `nvidia-smi` command.**
+    *   **Compute Platform:** Select a CUDA version (e.g., CUDA 12.6, CUDA 12.8). **Crucially, choose a CUDA version that is compatible with (less than or equal to) the CUDA version reported by your `nvidia-smi` command.**
 3.  The website will generate a `pip install` command. Copy this command.
 4.  In your **activated virtual environment**, first uninstall any existing CPU-only PyTorch versions that might have been installed by `requirements.txt`:
     ```bash
     pip uninstall torch torchvision torchaudio -y
     ```
-5.  Then, paste and run the command obtained from the PyTorch website. Example (for CUDA 12.1, **replace with your specific command**):
+5.  Then, paste and run the command obtained from the PyTorch website. Example (for CUDA 12.6, **replace with your specific command**):
     ```bash
     pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
     ```
