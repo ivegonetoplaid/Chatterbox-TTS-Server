@@ -1,5 +1,5 @@
 # ============================================================================
-# CHATTERBOX TTS SERVER - REQUIREMENTS (NVIDIA CUDA 12.8 / BLACKWELL)
+# CHATTERBOX TTS SERVER - REQUIREMENTS (NVIDIA CUDA 13.0 / BLACKWELL)
 # ============================================================================
 # This file provides CUDA 13.0 support for Blackwell architecture (sm_121):
 #   - GB10
