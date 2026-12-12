@@ -7,12 +7,18 @@ process's RSS and CUDA memory, and writes a row to a TSV. After the run it fits 
 to reserved CUDA memory against the request count from `--warmup` on, and fails if either fitted
 growth exceeds `--max-growth-mib`. Pass many voices to exercise the voice conditioning cache.
 
+The warm-up is long because a healthy server's memory grows with each new input shape, not with
+each request: native per-shape caches (in the process heap and the CUDA allocator) fill as new
+text and output lengths arrive, then stop. Replaying the same requests adds nothing. With this mix
+on Turbo and 24 voices, RSS rose about 290 MiB over the first 1500 requests, then a fitted 49 MiB
+over the next 2000, flat for the last 800; allocated CUDA memory stayed flat throughout.
+
 The TSV also records allocated CUDA memory, to tell a tensor leak (allocated grows) from allocator
 caching (only reserved grows). A run with too few samples after the warm-up to fit growth fails.
 
 Uses only the standard library, so it runs from any machine that can reach the server.
 
-  python benchmarks/soak.py [--url URL] [--requests 2000] [--sample-every 50] [--warmup 200]
+  python benchmarks/soak.py [--url URL] [--requests 3000] [--sample-every 50] [--warmup 1500]
                             [--voices Abigail.wav,Connor.wav,Jade.wav] [--tts-share 0.1]
                             [--tts-voice-mode auto] [--seed 1] [--out soak.tsv]
                             [--max-growth-mib 64]
@@ -75,9 +81,9 @@ def fit_slope(xs, ys):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--url", default=os.environ.get("TTS_BASE_URL", "http://127.0.0.1:8004"))
-    ap.add_argument("--requests", type=int, default=2000)
+    ap.add_argument("--requests", type=int, default=3000)
     ap.add_argument("--sample-every", type=int, default=50)
-    ap.add_argument("--warmup", type=int, default=200, help="requests before the growth fit")
+    ap.add_argument("--warmup", type=int, default=1500, help="requests before the growth fit")
     ap.add_argument("--voices", default="Abigail.wav,Connor.wav,Jade.wav")
     ap.add_argument("--tts-share", type=float, default=0.1, help="share of requests to /tts")
     ap.add_argument("--tts-voice-mode", choices=("auto", "predefined", "clone"), default="auto",
