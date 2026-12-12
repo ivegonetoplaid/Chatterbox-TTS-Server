@@ -34,23 +34,40 @@ from chatterbox.models.s3tokenizer import S3Tokenizer
 from chatterbox.models.voice_encoder import VoiceEncoder
 
 # Reference audio reaches the s3 tokenizer and voice encoder as float64 numpy
-# data; their float32 weights fail on that (MPS rejects float64 outright).
+# data; their float32 weights fail on that, and MPS rejects a float64 tensor at
+# the .to(device) call itself. So the cast must happen before upstream moves the
+# data: S3Tokenizer.forward calls _prepare_audio and then wav.to(device), and
+# VoiceEncoder.embeds_from_mels packs the mels and then calls mels.to(device).
+_upstream_s3_prepare_audio = S3Tokenizer._prepare_audio
 _upstream_log_mel_spectrogram = S3Tokenizer.log_mel_spectrogram
-_upstream_ve_inference = VoiceEncoder.inference
+_upstream_ve_embeds_from_mels = VoiceEncoder.embeds_from_mels
+
+
+def _as_float32(x):
+    if torch.is_tensor(x):
+        return x.float()
+    return np.asarray(x, dtype=np.float32)
+
+
+def _s3_prepare_audio_float32(self, wavs):
+    return [wav.float() for wav in _upstream_s3_prepare_audio(self, wavs)]
 
 
 def _log_mel_spectrogram_float32(self, audio, padding=0):
-    if not torch.is_tensor(audio):
-        audio = torch.from_numpy(audio)
-    return _upstream_log_mel_spectrogram(self, audio.float(), padding)
+    return _upstream_log_mel_spectrogram(self, _as_float32(audio), padding)
 
 
-def _ve_inference_float32(self, mels, *args, **kwargs):
-    return _upstream_ve_inference(self, mels.float(), *args, **kwargs)
+def _ve_embeds_from_mels_float32(self, mels, *args, **kwargs):
+    if torch.is_tensor(mels):
+        mels = mels.float()
+    else:
+        mels = [_as_float32(mel) for mel in mels]
+    return _upstream_ve_embeds_from_mels(self, mels, *args, **kwargs)
 
 
+S3Tokenizer._prepare_audio = _s3_prepare_audio_float32
 S3Tokenizer.log_mel_spectrogram = _log_mel_spectrogram_float32
-VoiceEncoder.inference = _ve_inference_float32
+VoiceEncoder.embeds_from_mels = _ve_embeds_from_mels_float32
 
 # Defensive Turbo import - Turbo may not be available in older package versions
 try:
