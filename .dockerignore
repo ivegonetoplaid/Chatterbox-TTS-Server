@@ -1,0 +1,16 @@
+# voices/ and reference_audio/ stay in the image: named volumes are seeded
+# from image content on first creation.
+.git
+.gitignore
+.github
+.worktrees
+.venv
+venv
+__pycache__
+*.pyc
+logs
+outputs
+hf_cache
+model_cache
+_local
+*.log
