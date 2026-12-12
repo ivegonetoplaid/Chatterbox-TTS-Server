@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # NVIDIA CUDA 12.1
+          # NVIDIA CUDA 12.6 (RTX 20/30/40)
           - dockerfile: Dockerfile
             tag-suffix: nvidia
             platforms: linux/amd64

@@ -30,7 +30,7 @@ WORKDIR /app
 COPY requirements-nvidia-cu130.txt ./requirements-nvidia-cu130.txt
 
 # Install dependencies:
-# 1. Requirements file installs torch 2.10.0+cu130 (with sm_121 Blackwell support)
+# 1. Requirements file installs torch 2.11.0+cu130 (with sm_121 Blackwell support)
 #    plus all other server dependencies
 # 2. Chatterbox with --no-deps to prevent pip from downgrading torch
 RUN python3 -m pip install --no-cache-dir --upgrade pip && \

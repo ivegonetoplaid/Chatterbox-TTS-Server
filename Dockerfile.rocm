@@ -31,7 +31,7 @@ COPY requirements-rocm-init.txt ./requirements-rocm-init.txt
 COPY requirements-rocm.txt ./requirements-rocm.txt
 
 # Install dependencies in correct order:
-# 1. ROCm PyTorch stack first (from PyTorch's ROCm 6.1 index)
+# 1. ROCm PyTorch stack first (from PyTorch's ROCm 7.2 index)
 # 2. Remaining dependencies (without torch to avoid overwrite)
 # 3. Chatterbox with --no-deps (to prevent pip replacing ROCm torch with CPU torch)
 RUN python3 -m pip install --no-cache-dir --upgrade pip && \
