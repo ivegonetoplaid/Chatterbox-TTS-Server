@@ -26,6 +26,7 @@ audio's length and 4.9 GB of VRAM; all three switches on, 0.12 and 2.4 GB.
 import dataclasses
 import logging
 import math
+import threading
 
 import torch
 import torch.nn.functional as F
@@ -86,6 +87,7 @@ class GraphDecoder:
         self.top_p = torch.ones(1, **z)
         self.rep = torch.ones(1, **z)
         self.graph = None
+        self.lock = threading.Lock()  # generate() owns every buffer above until it returns
 
     def _logits(self):
         tf = self.t3.tfmr
@@ -142,7 +144,12 @@ class GraphDecoder:
         past = o.past_key_values
         P = embeds.shape[1]
         for i in range(self.L):
-            kk, vv = past[i] if isinstance(past, (tuple, list)) else (past.key_cache[i], past.value_cache[i])
+            if isinstance(past, (tuple, list)):
+                kk, vv = past[i]
+            elif hasattr(past, "layers"):  # DynamicCache from transformers 4.56 on (5.x has only this)
+                kk, vv = past.layers[i].keys, past.layers[i].values
+            else:                          # DynamicCache before 4.56 (main pins 4.46.3)
+                kk, vv = past.key_cache[i], past.value_cache[i]
             self.k[i, :, :, :P].copy_(kk)
             self.v[i, :, :, :P].copy_(vv)
         return o
@@ -205,7 +212,10 @@ class GraphDecoder:
             past = hf.past_key_values
             ref = t3.speech_head(hf[0])[:, -1, :].float()
             self.tok.copy_(tok); self.pos.fill_(P + j)
-            worst = max(worst, ((self._logits() - ref).abs().max() / ref.abs().max()).item())
+            diff = ((self._logits() - ref).abs().max() / ref.abs().max()).item()
+            if not math.isfinite(diff):  # max(worst, nan) would keep worst and pass the check
+                return math.inf
+            worst = max(worst, diff)
         return worst
 
 
@@ -239,7 +249,10 @@ def install_graph(model, check_text="Honestly? I think that's a great idea. [chu
         cond = _cond_in(t3_cond, dec.dtype)
         if min(top_k, dec.V) == dec.top_k:
             try:
-                r = dec.generate(cond, text_tokens, temperature, top_p, repetition_penalty, max_gen_len)
+                # One decoder, one set of graph buffers (token, position, KV cache, output): the
+                # server runs streaming requests on executor threads, so take turns.
+                with dec.lock:
+                    r = dec.generate(cond, text_tokens, temperature, top_p, repetition_penalty, max_gen_len)
                 if r is not None:
                     return r
             except Exception:
