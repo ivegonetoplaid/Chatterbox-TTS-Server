@@ -118,7 +118,7 @@ pip install -r requirements-nvidia-cu128.txt
 
 # IMPORTANT: Install Chatterbox separately with --no-deps
 # This prevents PyTorch from being downgraded
-pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
 
 # Start the server
 python server.py
@@ -149,12 +149,12 @@ Look for **`sm_120`** in the supported architectures list - this confirms Blackw
 
 ## What's Different from Standard Installation?
 
-The CUDA 12.8 configuration differs from the standard CUDA 12.1 setup:
+The CUDA 12.8 configuration differs from the standard CUDA 12.6 setup:
 
-| Aspect | CUDA 12.1 (Standard) | CUDA 12.8 (Blackwell) |
+| Aspect | CUDA 12.6 (Standard) | CUDA 12.8 (Blackwell) |
 |--------|---------------------|----------------------|
-| PyTorch Version | 2.5.1 | 2.9.0 |
-| CUDA Version | 12.1 | 12.8 |
+| PyTorch Version | 2.11.0 | 2.11.0 |
+| CUDA Version | 12.6 | 12.8 |
 | Blackwell Support | ❌ No | ✅ Yes (sm_120) |
 | Requirements File | requirements-nvidia.txt | requirements-nvidia-cu128.txt |
 | Chatterbox Install | Included in requirements | Separate with --no-deps |
@@ -200,8 +200,8 @@ This error means PyTorch doesn't support your GPU's compute capability. This typ
    python start.py --reinstall --nvidia-cu128
    
    # Or manually
-   pip install torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0 --index-url https://download.pytorch.org/whl/cu128
-   pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+   pip install torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+   pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
    ```
 
 3. **Check supported architectures**:
@@ -262,9 +262,9 @@ Subsequent starts will be much faster.
 |----------------|--------------|-------------------|---------------------|-----------------|
 | RTX 5090 / Blackwell | Blackwell | sm_120 | `--nvidia-cu128` | 2.9.0+cu128 |
 | DGX Spark / GB10 | Blackwell | sm_121 | Docker `cu130` | 2.10.0+cu130 |
-| RTX 4090 / Ada | Ada Lovelace | sm_89 | `--nvidia` | 2.5.1+cu121 |
-| RTX 3090 / Ampere | Ampere | sm_86 | `--nvidia` | 2.5.1+cu121 |
-| RTX 2080 / Turing | Turing | sm_75 | `--nvidia` | 2.5.1+cu121 |
+| RTX 4090 / Ada | Ada Lovelace | sm_89 | `--nvidia` | 2.11.0+cu126 |
+| RTX 3090 / Ampere | Ampere | sm_86 | `--nvidia` | 2.11.0+cu126 |
+| RTX 2080 / Turing | Turing | sm_75 | `--nvidia` | 2.11.0+cu126 |
 
 ## Performance Notes
 

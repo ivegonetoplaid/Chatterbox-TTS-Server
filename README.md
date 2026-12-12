@@ -100,7 +100,7 @@ See the [v2.0.0 release notes](https://github.com/devnen/Chatterbox-TTS-Server/r
 
 ### 🖥️ Installation fixes across all platforms
 
-- **All platforms:** Chatterbox is now installed with `--no-deps` across all installation paths (CPU, NVIDIA, cu128, ROCm). This eliminates ONNX source build failures, torch version conflicts, and CMake errors that affected many users. Chatterbox's dependencies (conformer, diffusers, transformers, s3tokenizer, etc.) are now listed explicitly in each requirements file with `onnx==1.16.0` pinned to guarantee pre-built wheels.
+- **All platforms:** Chatterbox is now installed with `--no-deps` across all installation paths (CPU, NVIDIA, cu128, ROCm). This eliminates ONNX source build failures, torch version conflicts, and CMake errors that affected many users. Chatterbox's dependencies (conformer, diffusers, transformers, s3tokenizer, etc.) are now listed explicitly in each requirements file with `onnx==1.17.0` pinned to guarantee pre-built wheels.
 - **Apple Silicon / MPS:** Fixed Turbo model crash ("Cannot convert a MPS Tensor to float64 dtype") by forcing float32 in s3tokenizer and voice_encoder. Fix applied in the chatterbox-v2 fork and also as an automatic post-install patch in `start.py` for users of other chatterbox versions. Thanks to @jonas3245 (#93).
 - **Docker CPU:** New lightweight `Dockerfile.cpu` based on `python:3.10-slim` instead of the 4GB+ NVIDIA CUDA base image. `docker-compose-cpu.yml` now uses this smaller image. Removed deprecated `version` tags from all docker-compose files.
 - **config.yaml:** Default device changed from `cuda` to `auto` for correct auto-detection on all hardware (CUDA, MPS, CPU).
@@ -505,7 +505,7 @@ This is the most straightforward option and works on any machine without a compa
 # Make sure your (venv) is active
 pip install --upgrade pip
 pip install -r requirements.txt
-pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
 ```
 
 <details>
@@ -525,7 +525,7 @@ For users with NVIDIA GPUs. This provides the best performance for RTX 20/30/40 
 # Make sure your (venv) is active
 pip install --upgrade pip
 pip install -r requirements-nvidia.txt
-pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
 ```
 
 **After installation, verify that PyTorch can see your GPU:**
@@ -568,7 +568,7 @@ pip install --upgrade pip
 pip install -r requirements-nvidia-cu128.txt
 
 # Step 2: Install chatterbox without dependencies (prevents PyTorch downgrade)
-pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
 ```
 
 ⚠️ **Critical:** The `--no-deps` flag is required to prevent PyTorch from being downgraded to a version that doesn't support Blackwell GPUs.
@@ -607,7 +607,7 @@ docker compose -f docker-compose-cu130.yml up -d
 # Access the web UI at http://localhost:8004
 ```
 
-The `Dockerfile.cu130` installs PyTorch 2.10.0+cu130 with chatterbox-v2 via `--no-deps` so PyTorch is not downgraded.
+The `Dockerfile.cu130` installs PyTorch 2.11.0+cu130 with chatterbox-tts via `--no-deps` so PyTorch is not downgraded.
 
 ---
 
@@ -628,7 +628,7 @@ pip install -r requirements-rocm-init.txt
 pip install -r requirements-rocm.txt
 
 # Step 3: Install chatterbox without dependencies (prevents ROCm torch overwrite)
-pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
 ```
 
 ⚠️ **Critical:** The `--no-deps` flag on chatterbox-tts is required to prevent pip from replacing the ROCm PyTorch wheels with CPU-only versions from PyPI. The `start.py` launcher handles this automatically.
@@ -643,7 +643,7 @@ If `ROCm available:` shows `True`, your setup is correct!
 <summary><strong>💡 How This Works</strong></summary>
 
 ROCm installation uses a two-step process:
-1. `requirements-rocm-init.txt` installs PyTorch from the official ROCm 6.1 wheel index (`torch==2.5.1+rocm6.1`), ensuring you get AMD GPU-accelerated builds.
+1. `requirements-rocm-init.txt` installs PyTorch from the official ROCm 7.2 wheel index (`torch==2.11.0+rocm7.2`), ensuring you get AMD GPU-accelerated builds.
 2. `requirements-rocm.txt` installs remaining server dependencies without touching PyTorch.
 3. Chatterbox is installed with `--no-deps` to prevent pip's dependency resolver from replacing the ROCm torch with a CPU-only version.
 
@@ -675,7 +675,7 @@ tts_engine:
 **Step 3: Install remaining dependencies**
 ```bash
 # Install chatterbox-tts without its dependencies to avoid conflicts
-pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
 
 # Install core server dependencies
 pip install fastapi 'uvicorn[standard]' librosa safetensors soundfile pydub audiotsm praat-parselmouth python-multipart requests aiofiles PyYAML watchdog unidecode inflect tqdm
@@ -687,7 +687,7 @@ pip install conformer==0.3.2 diffusers==0.29.0 resemble-perth==1.0.1 transformer
 pip install --no-deps s3tokenizer
 
 # Install a compatible version of ONNX and audio codec
-pip install onnx==1.16.0 descript-audio-codec
+pip install onnx==1.17.0 descript-audio-codec
 ```
 
 **After installation, verify that PyTorch can see your GPU:**
@@ -1036,7 +1036,7 @@ After you have updated the code using Method 2 or 3, complete these final steps.
 *   **For NVIDIA GPU Systems (CUDA 12.8 / Blackwell):**
     ```bash
     pip install -r requirements-nvidia-cu128.txt
-    pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+    pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
     ```
 *   **For AMD GPU Systems:**
     ```bash
@@ -1288,7 +1288,7 @@ lspci | grep VGA
 *   **Supported GPUs:** AMD Instinct data center GPUs and select Radeon GPUs. Check the [ROCm compatibility list](https://rocm.docs.amd.com/projects/install-on-linux/en/latest/reference/system-requirements.html#supported-gpus).
 *   **Operating System:** ROCm is currently supported only on Linux systems.
 *   **Performance:** AMD GPUs with ROCm provide excellent performance for ML workloads, with support for mixed-precision training.
-*   **PyTorch Version:** Uses PyTorch 2.5.1 with ROCm 6.1 from PyTorch's official wheel index for optimal compatibility.
+*   **PyTorch Version:** Uses PyTorch 2.11.0 with ROCm 7.2 from PyTorch's official wheel index for optimal compatibility.
 
 ## 🔍 Troubleshooting
 
@@ -1340,9 +1340,9 @@ lspci | grep VGA
 ### Apple Silicon (MPS) Issues
 
 *   **MPS Not Available:** Ensure you have macOS 12.3+ and an Apple Silicon Mac. Verify with `python -c "import torch; print(torch.backends.mps.is_available())"`
-*   **Turbo Model Float64 Error:** If you see "Cannot convert a MPS Tensor to float64 dtype", update to the latest version. This is now fixed in the chatterbox-v2 fork (s3tokenizer and voice_encoder force float32). The `start.py` launcher also applies this patch automatically.
+*   **Turbo Model Float64 Error:** If you see "Cannot convert a MPS Tensor to float64 dtype", update to the latest version. This is now fixed at runtime by `engine.py` (s3tokenizer and voice_encoder force float32).
 *   **Installation Conflicts:** If you encounter version conflicts, follow the exact Apple Silicon installation sequence in Option 4, installing PyTorch first before other dependencies.
-*   **ONNX Build Errors:** Now resolved — `onnx==1.16.0` is pinned in all requirements files to use pre-built wheels. If you still hit issues, ensure you're using Python 3.10.
+*   **ONNX Build Errors:** Now resolved — `onnx==1.17.0` is pinned in all requirements files to use pre-built wheels. If you still hit issues, ensure you're using Python 3.10.
 *   **Model Loading Errors:** Ensure `config.yaml` has `device: auto` (or `device: mps`) in the `tts_engine` section.
 
 ### NVIDIA GPU Issues
@@ -1364,7 +1364,7 @@ lspci | grep VGA
 
 ### General Issues
 
-*   **ONNX / wheel build failures:** This is usually caused by using Python 3.11+ which lacks pre-built wheels. Use Python 3.10 and ensure `onnx==1.16.0` is pinned. The updated requirements files handle this automatically.
+*   **ONNX / wheel build failures:** This is usually caused by using Python 3.11+ which lacks pre-built wheels. Use Python 3.10 and ensure `onnx==1.17.0` is pinned. The updated requirements files handle this automatically.
 *   **"No matching distribution found for torchvision" or "torch==2.5.1+cu121":** You're likely on Python 3.11+ which doesn't have pre-built wheels for all pinned dependencies. Use Python 3.10 or the Windows launcher's Portable Mode which handles this automatically.
 *   **Import Errors (e.g., `chatterbox-tts`, `librosa`):** Ensure virtual environment is active and dependencies installed successfully. Try reinstalling: `python start.py --reinstall`
 *   **`libsndfile` Error (Linux):** Run `sudo apt install libsndfile1`.
@@ -1456,7 +1456,7 @@ docker system df
 *   **Apple Silicon (MPS) Issues:**
     *   **MPS Not Available:** Ensure you have macOS 12.3+ and an Apple Silicon Mac. Verify with `python -c "import torch; print(torch.backends.mps.is_available())"`
     *   **Installation Conflicts:** If you encounter version conflicts, follow the exact Apple Silicon installation sequence in Option 3, installing PyTorch first before other dependencies.
-    *   **ONNX Build Errors:** Use the specific ONNX version `pip install onnx==1.16.0` as shown in the installation steps.
+    *   **ONNX Build Errors:** Use the specific ONNX version `pip install onnx==1.17.0` as shown in the installation steps.
     *   **Model Loading Errors:** Ensure `config.yaml` has `device: mps` in the `tts_engine` section.
 *   **CUDA Not Available / Slow:** Check NVIDIA drivers (`nvidia-smi`), ensure correct CUDA-enabled PyTorch is installed (Installation Step 4).
 *   **VRAM Out of Memory (OOM):**

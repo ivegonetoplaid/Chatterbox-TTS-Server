@@ -10,10 +10,47 @@ import torch
 from typing import Optional, Tuple
 from pathlib import Path
 
+import perth
+
+logger = logging.getLogger(__name__)
+
+
+class _PassthroughWatermarker:
+    def apply_watermark(self, wav, *args, **kwargs):
+        return wav
+
+
+# perth sets PerthImplicitWatermarker to None when its model fails to import;
+# chatterbox calls it unconditionally in every model __init__.
+if perth.PerthImplicitWatermarker is None:
+    logger.warning("Perth watermarker unavailable; audio will not be watermarked.")
+    perth.PerthImplicitWatermarker = _PassthroughWatermarker
+
 from chatterbox.tts import ChatterboxTTS  # Main TTS engine class
 from chatterbox.models.s3gen.const import (
     S3GEN_SR,
 )  # Default sample rate from the engine
+from chatterbox.models.s3tokenizer import S3Tokenizer
+from chatterbox.models.voice_encoder import VoiceEncoder
+
+# Reference audio reaches the s3 tokenizer and voice encoder as float64 numpy
+# data; their float32 weights fail on that (MPS rejects float64 outright).
+_upstream_log_mel_spectrogram = S3Tokenizer.log_mel_spectrogram
+_upstream_ve_inference = VoiceEncoder.inference
+
+
+def _log_mel_spectrogram_float32(self, audio, padding=0):
+    if not torch.is_tensor(audio):
+        audio = torch.from_numpy(audio)
+    return _upstream_log_mel_spectrogram(self, audio.float(), padding)
+
+
+def _ve_inference_float32(self, mels, *args, **kwargs):
+    return _upstream_ve_inference(self, mels.float(), *args, **kwargs)
+
+
+S3Tokenizer.log_mel_spectrogram = _log_mel_spectrogram_float32
+VoiceEncoder.inference = _ve_inference_float32
 
 # Defensive Turbo import - Turbo may not be available in older package versions
 try:
@@ -36,8 +73,6 @@ except ImportError:
 
 # Import the singleton config_manager
 from config import config_manager
-
-logger = logging.getLogger(__name__)
 
 # Log BF16 setting at module load so it's visible in startup logs
 # (BF16_ENABLED is resolved after logger is set up — logged in initialize_tts_model)

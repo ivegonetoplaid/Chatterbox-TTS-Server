@@ -1,30 +1,52 @@
-# requirements.txt
+# requirements-strixhalo.txt
+#
+# AMD Strix Halo application dependencies for Chatterbox TTS Server.
+# PyTorch is installed first from requirements-strixhalo-init.txt (AMD ROCm 7.2 wheels).
+#
+# Manual installation order:
+#   pip install -r requirements-strixhalo-init.txt
+#   pip install -r requirements-strixhalo.txt
+#   pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217 s3tokenizer==0.3.0 onnx==1.17.0
+#
+# The --no-deps flag on chatterbox-tts is critical: without it, pip will
+# replace the ROCm torch wheels with CPU-only versions from PyPI.
 
-# Chatterbox TTS engine - Install from chatterbox-v2 fork
-chatterbox-tts @ git+https://github.com/devnen/chatterbox-v2.git@master
+# Chatterbox Dependencies (explicit, since --no-deps skips them)
+# NOTE: s3tokenizer and onnx are installed with --no-deps alongside chatterbox
+# to avoid protobuf version conflicts.
+conformer==0.3.2
+diffusers==0.29.0
+transformers==5.2.0
+einops==0.8.2
+omegaconf==2.3.0
+resampy==0.4.3
+resemble-perth @ git+https://github.com/resemble-ai/Perth.git@ff1c8ac55a976971245cdd53c18d6131ca00d993
+pyloudnorm==0.2.0
+pykakasi==2.3.0
+spacy-pkuseg==1.0.2
 
 # Core Web Framework
-fastapi
-uvicorn[standard]
+fastapi==0.115.14
+uvicorn[standard]==0.54.0
 
 # Machine Learning & Audio
-numpy>=1.24.0,<1.26.0  # Match chatterbox-v2 requirements
-soundfile # Requires libsndfile system library (e.g., sudo apt-get install libsndfile1 on Debian/Ubuntu)
-huggingface_hub
-descript-audio-codec
-safetensors
+numpy==1.26.4
+soundfile==0.14.0
+huggingface_hub==1.33.0
+descript-audio-codec==1.0.0
+safetensors==0.5.3
 
 # Configuration & Utilities
-pydantic
-python-dotenv # Used ONLY for initial config seeding if config.yaml missing
-Jinja2
-python-multipart # For file uploads
-requests # For health checks or other potential uses
-PyYAML # For parsing presets.yaml AND primary config.yaml
-tqdm
+pydantic==2.14.4
+python-dotenv==1.2.4
+Jinja2==3.1.6
+python-multipart==0.0.32
+requests==2.34.2
+PyYAML==6.0.4
+tqdm==4.70.1
 
 # Audio Post-processing
-pydub
-praat-parselmouth # For unvoiced segment removal
-librosa # for changes to sampling
-hf-transfer
+pydub==0.25.1
+praat-parselmouth==0.4.7
+librosa==0.11.0
+hf-transfer==0.1.9

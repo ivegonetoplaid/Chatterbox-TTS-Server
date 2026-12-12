@@ -23,7 +23,7 @@ Options:
     --reinstall, -r     Remove existing installation and reinstall fresh
     --upgrade, -u       Upgrade to latest version (keeps hardware selection)
     --cpu               Install CPU version (skip menu)
-    --nvidia            Install NVIDIA CUDA 12.1 version (skip menu)
+    --nvidia            Install NVIDIA CUDA 12.6 version (skip menu)
     --nvidia-cu128      Install NVIDIA CUDA 12.8 version (skip menu)
     --rocm              Install AMD ROCm version (skip menu)
     --portable          Use portable Python environment (Windows, skip prompt)
@@ -103,13 +103,13 @@ REQUIREMENTS_ROCM_INIT = "requirements-rocm-init.txt"
 # Human-readable names for installation types
 INSTALL_NAMES = {
     INSTALL_CPU: "CPU Only",
-    INSTALL_NVIDIA: "NVIDIA GPU (CUDA 12.1)",
+    INSTALL_NVIDIA: "NVIDIA GPU (CUDA 12.6)",
     INSTALL_NVIDIA_CU128: "NVIDIA GPU (CUDA 12.8 / Blackwell)",
-    INSTALL_ROCM: "AMD GPU (ROCm 6.1)",
+    INSTALL_ROCM: "AMD GPU (ROCm 7.2)",
 }
 
 # Chatterbox fork URL (used for CUDA 12.8 installation)
-CHATTERBOX_REPO = "git+https://github.com/devnen/chatterbox-v2.git@master"
+CHATTERBOX_REPO = "git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217"
 
 # Timeout settings (seconds)
 # First run downloads large model files (~2GB). Subsequent starts are much faster.
@@ -1369,9 +1369,9 @@ def show_installation_menu(gpu_info, default_choice):
     # Menu options with descriptions
     options = [
         ("1", "CPU Only", "No GPU acceleration - works on any system"),
-        ("2", "NVIDIA GPU (CUDA 12.1)", "Standard for RTX 20/30/40 series"),
+        ("2", "NVIDIA GPU (CUDA 12.6)", "Standard for RTX 20/30/40 series"),
         ("3", "NVIDIA GPU (CUDA 12.8)", "For RTX 5090 / Blackwell GPUs only"),
-        ("4", "AMD GPU (ROCm 6.1)", "For AMD GPUs on Linux"),
+        ("4", "AMD GPU (ROCm 7.2)", "For AMD GPUs on Linux"),
     ]
 
     for num, name, desc in options:
@@ -1501,7 +1501,7 @@ def install_chatterbox_no_deps(venv_pip):
         "Installing Chatterbox TTS, s3tokenizer, onnx (--no-deps to preserve PyTorch build)..."
     )
 
-    cmd = f'"{venv_pip}" install --no-deps {CHATTERBOX_REPO} s3tokenizer==0.3.0 onnx==1.16.0'
+    cmd = f'"{venv_pip}" install --no-deps {CHATTERBOX_REPO} s3tokenizer==0.3.0 onnx==1.17.0'
 
     success = run_command_with_progress(cmd, description="Installing Chatterbox TTS + s3tokenizer + onnx")
 
@@ -1512,11 +1512,11 @@ def install_chatterbox_no_deps(venv_pip):
     print_substep("Chatterbox TTS installed", "done")
 
     # Force-upgrade protobuf for onnx compatibility.
-    # descript-audiotools pins protobuf<3.20 but onnx 1.16.0 needs >=3.20.2.
+    # descript-audiotools pins protobuf<3.20 but onnx 1.17.0 needs >=3.20.2.
     # descript-audiotools works fine at runtime with newer protobuf.
     # Use --no-deps --force-reinstall to bypass pip's dependency resolver,
     # which may refuse the upgrade on stricter pip versions (e.g. Python 3.14+).
-    protobuf_cmd = f'"{venv_pip}" install --no-deps --force-reinstall "protobuf>=4.25.0"'
+    protobuf_cmd = f'"{venv_pip}" install --no-deps --force-reinstall "protobuf==7.37.0"'
     if not run_command_with_progress(protobuf_cmd, description="Upgrading protobuf for onnx compatibility"):
         print_substep("protobuf upgrade failed — onnx may not work correctly", "warning")
 
@@ -1562,230 +1562,6 @@ def perform_installation(venv_pip, install_type, root_dir):
         return False
 
     return True
-
-
-def _patch_chatterbox_watermarker(env_dir, use_embedded):
-    """
-    Patch installed chatterbox source files to make the Perth watermarker
-    gracefully optional. If perth fails to load or PerthImplicitWatermarker
-    is None, the server will skip watermarking instead of crashing.
-
-    Uses a no-op watermarker class so that all call sites (apply_watermark)
-    continue to work without modification — they just pass audio through
-    unchanged.
-
-    This patch is idempotent: re-running it on already-patched files is safe.
-
-    Args:
-        env_dir: Path to environment directory (venv or python_embedded)
-        use_embedded: True if using embedded Python environment
-    """
-    # Locate site-packages (differs between embedded, Windows venv, Linux/macOS venv)
-    if use_embedded or is_windows():
-        site_packages = env_dir / "Lib" / "site-packages"
-    else:
-        # Linux/macOS venv: lib/python3.X/site-packages
-        lib_dir = env_dir / "lib"
-        site_packages = None
-        if lib_dir.exists():
-            for child in sorted(lib_dir.iterdir()):
-                if child.name.startswith("python3") and child.is_dir():
-                    candidate = child / "site-packages"
-                    if candidate.is_dir():
-                        site_packages = candidate
-                        break
-        if site_packages is None:
-            print_substep(
-                "Could not locate site-packages, skipping watermarker patch",
-                "warning",
-            )
-            return
-
-    # Find chatterbox package directory (name varies by package version)
-    chatterbox_dir = None
-    for name in ["chatterbox", "chatterbox_tts"]:
-        candidate = site_packages / name
-        if candidate.is_dir():
-            chatterbox_dir = candidate
-            break
-
-    if chatterbox_dir is None:
-        if VERBOSE_MODE:
-            print_substep(
-                "Chatterbox package not found, skipping watermarker patch", "info"
-            )
-        return
-
-    SENTINEL = "# [patched by start.py: watermarker made optional]"
-    INIT_TARGET = "self.watermarker = perth.PerthImplicitWatermarker()"
-    target_files = ["tts.py", "tts_turbo.py", "mtl_tts.py", "vc.py"]
-    patched_count = 0
-
-    for filename in target_files:
-        filepath = chatterbox_dir / filename
-        if not filepath.exists():
-            continue
-
-        try:
-            content = filepath.read_text(encoding="utf-8")
-        except Exception as e:
-            print_substep(f"{filename}: could not read ({e}), skipping", "warning")
-            continue
-
-        # Idempotency: skip if already patched
-        if SENTINEL in content:
-            if VERBOSE_MODE:
-                print_substep(f"{filename}: already patched", "info")
-            continue
-
-        if INIT_TARGET not in content:
-            if VERBOSE_MODE:
-                print_substep(f"{filename}: target pattern not found, skipping", "info")
-            continue
-
-        # Determine whether this file uses the logging module
-        has_logger = "import logging" in content or "getLogger" in content
-        if has_logger:
-            log_line = (
-                "logger.warning("
-                '"Perth watermarker unavailable '
-                '\\u2014 audio will not be watermarked")'
-            )
-        else:
-            log_line = (
-                "print("
-                '"Warning: Perth watermarker unavailable '
-                '\\u2014 audio will not be watermarked")'
-            )
-
-        # Build the replacement block
-        lines = content.split("\n")
-        new_lines = []
-
-        for line in lines:
-            if INIT_TARGET in line and line.lstrip().startswith("self."):
-                indent = line[: len(line) - len(line.lstrip())]
-                new_lines.append(f"{indent}{SENTINEL}")
-                new_lines.append(f"{indent}try:")
-                new_lines.append(
-                    f"{indent}    self.watermarker = perth.PerthImplicitWatermarker()"
-                )
-                new_lines.append(f"{indent}except Exception:")
-                new_lines.append(f"{indent}    class _NoOpWatermarker:")
-                new_lines.append(
-                    f"{indent}        def apply_watermark(self, wav, *args, **kwargs):"
-                )
-                new_lines.append(f"{indent}            return wav")
-                new_lines.append(f"{indent}    self.watermarker = _NoOpWatermarker()")
-                new_lines.append(f"{indent}    {log_line}")
-            else:
-                new_lines.append(line)
-
-        try:
-            filepath.write_text("\n".join(new_lines), encoding="utf-8")
-            print_substep(f"{filename}: watermarker made optional", "done")
-            patched_count += 1
-        except Exception as e:
-            print_substep(f"{filename}: could not write ({e})", "warning")
-
-    if patched_count > 0:
-        print_substep(
-            f"Patched {patched_count} file(s) for optional watermarking", "done"
-        )
-    elif VERBOSE_MODE:
-        print_substep("No files needed watermarker patching", "info")
-
-
-def _patch_chatterbox_mps_float32(env_dir, use_embedded):
-    """
-    Patch installed chatterbox source files to force float32 dtype when moving
-    tensors to device. MPS (Apple Silicon) does not support float64, causing
-    'Cannot convert a MPS Tensor to float64 dtype' errors with the Turbo model.
-
-    This patch is only applied if the installed chatterbox code does NOT already
-    include the fix (i.e., if the upstream repo is used instead of the
-    chatterbox-v2 fork which has this fix built in).
-
-    This patch is idempotent: re-running it on already-patched files is safe.
-
-    Args:
-        env_dir: Path to environment directory (venv or python_embedded)
-        use_embedded: True if using embedded Python environment
-    """
-    # Locate site-packages
-    if use_embedded or is_windows():
-        site_packages = env_dir / "Lib" / "site-packages"
-    else:
-        lib_dir = env_dir / "lib"
-        site_packages = None
-        if lib_dir.exists():
-            for child in sorted(lib_dir.iterdir()):
-                if child.name.startswith("python3") and child.is_dir():
-                    candidate = child / "site-packages"
-                    if candidate.is_dir():
-                        site_packages = candidate
-                        break
-        if site_packages is None:
-            return
-
-    # Find chatterbox package directory
-    chatterbox_dir = None
-    for name in ["chatterbox", "chatterbox_tts"]:
-        candidate = site_packages / name
-        if candidate.is_dir():
-            chatterbox_dir = candidate
-            break
-
-    if chatterbox_dir is None:
-        return
-
-    SENTINEL = "# [patched by start.py: MPS float32 compatibility]"
-
-    # Patch 1: s3tokenizer.py — force float32 on .to(self.device) calls
-    s3tok_path = chatterbox_dir / "models" / "s3tokenizer" / "s3tokenizer.py"
-    if s3tok_path.exists():
-        try:
-            content = s3tok_path.read_text(encoding="utf-8")
-            if SENTINEL not in content:
-                patched = False
-                # Replace wav.to(self.device) with wav.to(self.device, dtype=torch.float32)
-                # but only the bare form (not already patched with dtype=)
-                old1 = "wav = wav.to(self.device)"
-                new1 = "wav = wav.to(self.device, dtype=torch.float32)"
-                if old1 in content and "wav = wav.to(self.device, dtype=" not in content:
-                    content = content.replace(old1, new1)
-                    patched = True
-
-                old2 = "audio = audio.to(self.device)"
-                new2 = "audio = audio.to(self.device, dtype=torch.float32)"
-                if old2 in content and "audio = audio.to(self.device, dtype=" not in content:
-                    content = content.replace(old2, new2)
-                    patched = True
-
-                if patched:
-                    content = SENTINEL + "\n" + content
-                    s3tok_path.write_text(content, encoding="utf-8")
-                    print_substep("s3tokenizer.py: MPS float32 fix applied", "done")
-        except Exception as e:
-            if VERBOSE_MODE:
-                print_substep(f"s3tokenizer.py: could not patch ({e})", "warning")
-
-    # Patch 2: voice_encoder.py — force float32 on mels.to(self.device)
-    ve_path = chatterbox_dir / "models" / "voice_encoder" / "voice_encoder.py"
-    if ve_path.exists():
-        try:
-            content = ve_path.read_text(encoding="utf-8")
-            if SENTINEL not in content:
-                old = "mels.to(self.device)"
-                new = "mels.to(self.device, dtype=torch.float32)"
-                if old in content and "mels.to(self.device, dtype=" not in content:
-                    content = content.replace(old, new)
-                    content = SENTINEL + "\n" + content
-                    ve_path.write_text(content, encoding="utf-8")
-                    print_substep("voice_encoder.py: MPS float32 fix applied", "done")
-        except Exception as e:
-            if VERBOSE_MODE:
-                print_substep(f"voice_encoder.py: could not patch ({e})", "warning")
 
 
 def verify_installation(venv_python):
@@ -2193,7 +1969,7 @@ Examples:
   python start.py                    # Normal start (shows menu if first run)
   python start.py --reinstall        # Remove and reinstall (shows menu)
   python start.py --upgrade          # Upgrade keeping current hardware choice
-  python start.py --nvidia           # Install/start with NVIDIA CUDA 12.1
+  python start.py --nvidia           # Install/start with NVIDIA CUDA 12.6
   python start.py --nvidia-cu128     # Install/start with NVIDIA CUDA 12.8
   python start.py --cpu              # Install/start with CPU only
   python start.py --rocm             # Install/start with AMD ROCm
@@ -2224,7 +2000,7 @@ Examples:
         "--cpu", action="store_true", help="Install CPU-only version"
     )
     install_group.add_argument(
-        "--nvidia", action="store_true", help="Install NVIDIA CUDA 12.1 version"
+        "--nvidia", action="store_true", help="Install NVIDIA CUDA 12.6 version"
     )
     install_group.add_argument(
         "--nvidia-cu128",
@@ -2606,13 +2382,6 @@ def main():
                 print(f"     pip install -r {requirements_file}")
             print()
             sys.exit(1)
-
-        # Patch chatterbox to make watermarker gracefully optional
-        # and fix MPS float64 crash on Apple Silicon (if not already fixed in fork)
-        print()
-        print_substep("Applying post-install patches...")
-        _patch_chatterbox_watermarker(venv_dir, use_embedded)
-        _patch_chatterbox_mps_float32(venv_dir, use_embedded)
 
         # Verify installation
         print()
