@@ -7,14 +7,18 @@ process's RSS and CUDA memory, and writes a row to a TSV. After the run it fits 
 to reserved CUDA memory against the request count from `--warmup` on, and fails if either fitted
 growth exceeds `--max-growth-mib`. Pass many voices to exercise the voice conditioning cache.
 
+The TSV also records allocated CUDA memory, to tell a tensor leak (allocated grows) from allocator
+caching (only reserved grows). A run with too few samples after the warm-up to fit growth fails.
+
 Uses only the standard library, so it runs from any machine that can reach the server.
 
   python benchmarks/soak.py [--url URL] [--requests 2000] [--sample-every 50] [--warmup 200]
                             [--voices Abigail.wav,Connor.wav,Jade.wav] [--tts-share 0.1]
-                            [--seed 1] [--out soak.tsv] [--max-growth-mib 64]
+                            [--tts-voice-mode auto] [--seed 1] [--out soak.tsv]
+                            [--max-growth-mib 64]
 
 TTS_BASE_URL sets the default URL (http://127.0.0.1:8004). Exit status: 0 pass, 1 growth over
-the limit, 2 a request or health check failed.
+the limit or too few samples to measure it, 2 a request or health check failed.
 """
 import argparse
 import io
@@ -43,7 +47,11 @@ SENTENCES = [
     "Two tests failed in the scheduler package, and the rest passed. Want the details?",
     "Ha! [laugh] That's the third time today the cat has knocked something off the shelf.",
 ]
-METRICS = ("rss_mib", "cuda_reserved_mib")
+# Recorded in the TSV. Only RSS and reserved CUDA memory are gated; allocated CUDA memory is there
+# to tell a real tensor leak (allocated grows) from allocator caching (only reserved grows).
+METRICS = ("rss_mib", "cuda_reserved_mib", "cuda_allocated_mib")
+GATED = ("rss_mib", "cuda_reserved_mib")
+MIN_FIT_SAMPLES = 3
 
 
 def make_text(rng):
@@ -72,6 +80,8 @@ def main():
     ap.add_argument("--warmup", type=int, default=200, help="requests before the growth fit")
     ap.add_argument("--voices", default="Abigail.wav,Connor.wav,Jade.wav")
     ap.add_argument("--tts-share", type=float, default=0.1, help="share of requests to /tts")
+    ap.add_argument("--tts-voice-mode", choices=("auto", "predefined", "clone"), default="auto",
+                    help="voice_mode for /tts; auto asks the server which voices are predefined")
     ap.add_argument("--seed", type=int, default=1, help="seeds the request mix, not synthesis")
     ap.add_argument("--out", default="soak.tsv")
     ap.add_argument("--max-growth-mib", type=float, default=64.0)
@@ -99,6 +109,22 @@ def main():
         except (urllib.error.URLError, OSError) as e:
             return None, str(e)
 
+    predefined = set()
+    if a.tts_voice_mode == "auto":
+        # /v1/audio/speech finds a voice in either folder, but /tts needs the mode, so ask the
+        # server which voices are predefined and send the rest as clone references.
+        try:
+            with urllib.request.urlopen(base + "/get_predefined_voices", timeout=30) as r:
+                predefined = {v["filename"] for v in json.loads(r.read())}
+        except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
+            print(f"could not list predefined voices: {e}", file=sys.stderr)
+            sys.exit(2)
+
+    def voice_mode(voice):
+        if a.tts_voice_mode != "auto":
+            return a.tts_voice_mode
+        return "predefined" if voice in predefined else "clone"
+
     samples, walls, rtfs, failed = [], [], [], None
     t0 = time.perf_counter()
     with open(a.out, "w") as out:
@@ -108,8 +134,11 @@ def main():
             start = time.perf_counter()
             try:
                 if rng.random() < a.tts_share:
-                    data = post("/tts", {"text": text, "voice_mode": "predefined",
-                                         "predefined_voice_id": voice, "output_format": "wav",
+                    if voice_mode(voice) == "clone":
+                        voice_field = {"voice_mode": "clone", "reference_audio_filename": voice}
+                    else:
+                        voice_field = {"voice_mode": "predefined", "predefined_voice_id": voice}
+                    data = post("/tts", {"text": text, **voice_field, "output_format": "wav",
                                          "split_text": True})
                 else:
                     data = post("/v1/audio/speech", {"model": "chatterbox", "input": text,
@@ -142,10 +171,14 @@ def main():
         print(failed, file=sys.stderr)
         sys.exit(2)
     over = False
-    for metric in METRICS:
+    for metric in GATED:
         fit = [(n, m[metric]) for n, m in samples if n >= a.warmup and m[metric] is not None]
-        if len(fit) < 2:
-            print(f"{metric}: too few samples after the warm-up to fit growth")
+        if len(fit) < MIN_FIT_SAMPLES:
+            # A gate that measured nothing must not pass: too few requests, a warm-up past the
+            # end of the run, or a server that doesn't report this metric.
+            print(f"FAIL: {metric} has {len(fit)} samples after the warm-up; the growth fit "
+                  f"needs at least {MIN_FIT_SAMPLES} (raise --requests or lower --warmup/--sample-every)")
+            over = True
             continue
         slope = fit_slope([n for n, _ in fit], [v for _, v in fit])
         growth = slope * (fit[-1][0] - fit[0][0])
