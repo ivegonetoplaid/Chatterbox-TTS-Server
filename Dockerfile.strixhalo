@@ -31,26 +31,13 @@ WORKDIR /app
 COPY requirements-strixhalo-init.txt ./requirements-strixhalo-init.txt
 COPY requirements-strixhalo.txt ./requirements-strixhalo.txt
 
-# Upgrade pip and install Python dependencies
+# ROCm torch first, then server deps, then chatterbox with --no-deps so pip
+# cannot replace the ROCm torch wheels
 RUN python3 -m pip install --no-cache-dir --upgrade pip && \
-    pip3 install --no-cache-dir -r requirements-strixhalo.txt && \
-    python3 -m pip install --no-cache-dir --force-reinstall -r requirements-strixhalo-init.txt
-
-# Patch s3tokenizer dtype issues for torch 2.9+ compatibility:
-# 1. Cast numpy wav to float32 in _prepare_audio (numpy defaults to float64)
-#    This fixes the cascade: float64 wav → float64 STFT → float64 mel → assertion failure
-# 2. Cast _mel_filters to match magnitudes dtype (guards against float64 checkpoint weights)
-RUN sed -i \
-    's/wav = torch\.from_numpy(wav)$/wav = torch.from_numpy(wav).float()/' \
-    /usr/local/lib/python3.10/dist-packages/chatterbox/models/s3tokenizer/s3tokenizer.py && \
-    sed -i \
-    's/mel_spec = self\._mel_filters\.to(self\.device) @ magnitudes/mel_spec = self._mel_filters.to(self.device).to(magnitudes.dtype) @ magnitudes/' \
-    /usr/local/lib/python3.10/dist-packages/chatterbox/models/s3tokenizer/s3tokenizer.py
-
-# Patch voice_encoder dtype issue: melspectrogram() returns numpy float64 → LSTM requires float32
-RUN sed -i \
-    's/utt_embeds = self\.inference(mels\.to(self\.device),/utt_embeds = self.inference(mels.to(self.device).float(),/' \
-    /usr/local/lib/python3.10/dist-packages/chatterbox/models/voice_encoder/voice_encoder.py
+    python3 -m pip install --no-cache-dir -r requirements-strixhalo-init.txt && \
+    python3 -m pip install --no-cache-dir -r requirements-strixhalo.txt && \
+    python3 -m pip install --no-cache-dir --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217 s3tokenizer==0.3.0 onnx==1.17.0 && \
+    python3 -m pip install --no-cache-dir "protobuf==7.37.0"
 
 # Copy the rest of the application code
 COPY . .

@@ -10,7 +10,7 @@
 # Manual installation order:
 #   pip install -r requirements-rdna4-init.txt
 #   pip install -r requirements-rdna4.txt
-#   pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master s3tokenizer==0.3.0 onnx==1.16.0
+#   pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217 s3tokenizer==0.3.0 onnx==1.17.0
 #
 # The --no-deps flag on chatterbox-tts is critical: without it, pip will
 # replace the ROCm torch wheels with CPU-only versions from PyPI.
@@ -20,34 +20,37 @@
 # to avoid protobuf version conflicts.
 conformer==0.3.2
 diffusers==0.29.0
-transformers==4.46.3
-einops>=0.7.0
+transformers==5.2.0
+einops==0.8.2
 omegaconf==2.3.0
 resampy==0.4.3
-resemble-perth==1.0.1
+resemble-perth @ git+https://github.com/resemble-ai/Perth.git@ff1c8ac55a976971245cdd53c18d6131ca00d993
+pyloudnorm==0.2.0
+pykakasi==2.3.0
+spacy-pkuseg==1.0.2
 
 # Core Web Framework
-fastapi>=0.100.0,<0.116.0
-uvicorn[standard]>=0.27.0
+fastapi==0.115.14
+uvicorn[standard]==0.54.0
 
 # Machine Learning & Audio
-numpy>=1.24.0
-soundfile>=0.12.0
-huggingface_hub>=0.20.0
+numpy==1.26.4
+soundfile==0.14.0
+huggingface_hub==1.33.0
 descript-audio-codec==1.0.0
-safetensors>=0.4.0
+safetensors==0.5.3
 
 # Configuration & Utilities
-pydantic>=2.0.0
-python-dotenv>=1.0.0
-Jinja2>=3.1.2,<3.2.0
-python-multipart>=0.0.5
-requests>=2.28.0
-PyYAML>=6.0
-tqdm>=4.65.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+Jinja2==3.1.6
+python-multipart==0.0.32
+requests==2.34.2
+PyYAML==6.0.4
+tqdm==4.70.1
 
 # Audio Post-processing
-pydub>=0.25.0
-praat-parselmouth>=0.4.0
-librosa>=0.10.0
-hf-transfer>=0.1.4
+pydub==0.25.1
+praat-parselmouth==0.4.7
+librosa==0.11.0
+hf-transfer==0.1.9

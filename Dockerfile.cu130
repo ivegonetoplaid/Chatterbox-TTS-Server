@@ -30,13 +30,13 @@ WORKDIR /app
 COPY requirements-nvidia-cu130.txt ./requirements-nvidia-cu130.txt
 
 # Install dependencies:
-# 1. Requirements file installs torch 2.10.0+cu130 (with sm_121 Blackwell support)
+# 1. Requirements file installs torch 2.11.0+cu130 (with sm_121 Blackwell support)
 #    plus all other server dependencies
 # 2. Chatterbox with --no-deps to prevent pip from downgrading torch
 RUN python3 -m pip install --no-cache-dir --upgrade pip && \
     python3 -m pip install --no-cache-dir -r requirements-nvidia-cu130.txt && \
-    python3 -m pip install --no-cache-dir --no-deps git+https://github.com/devnen/chatterbox-v2.git@master s3tokenizer==0.3.0 onnx==1.16.0 && \
-    python3 -m pip install --no-cache-dir "protobuf>=4.25.0"
+    python3 -m pip install --no-cache-dir --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217 s3tokenizer==0.3.0 onnx==1.17.0 && \
+    python3 -m pip install --no-cache-dir "protobuf==7.37.0"
 
 # Copy the rest of the application code
 COPY . .

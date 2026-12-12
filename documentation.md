@@ -173,7 +173,7 @@ The Chatterbox TTS Server is a self-hostable application designed to provide an 
 
 ### 2.2 Core Engine: Chatterbox TTS
 
-The server uses the **`chatterbox-tts`** engine family developed by Resemble AI, via the `devnen/chatterbox-v2` fork. Three model variants are supported and hot-swappable at runtime through the Web UI engine dropdown (no restart required). The selected model is configured via `model.repo_id` in `config.yaml`.
+The server uses the **`chatterbox-tts`** engine family developed by Resemble AI, via the upstream `resemble-ai/chatterbox` package, pinned to a commit. Three model variants are supported and hot-swappable at runtime through the Web UI engine dropdown (no restart required). The selected model is configured via `model.repo_id` in `config.yaml`.
 
 **2.2.1 Original Chatterbox** (`model.repo_id: chatterbox`)
 
@@ -279,7 +279,7 @@ Refer to `requirements.txt` [1] for the complete list.
 
 ## 4. Installation and Setup
 
-This section details the **manual / advanced** installation path. For most users, the recommended path is the automated launcher (`python start.py` on any OS, or `start.bat` / `start.sh`) documented in the main [README.md](README.md#-installation-and-setup), which covers Portable Mode on Windows and all six hardware paths (CPU, NVIDIA cu121 / cu128 / cu130, AMD ROCm, AMD Strix Halo, Apple MPS). The instructions below are kept for users who prefer to manage the venv and requirements directly.
+This section details the **manual / advanced** installation path. For most users, the recommended path is the automated launcher (`python start.py` on any OS, or `start.bat` / `start.sh`) documented in the main [README.md](README.md#-installation-and-setup), which covers Portable Mode on Windows and all six hardware paths (CPU, NVIDIA cu126 / cu128 / cu130, AMD ROCm, AMD Strix Halo, Apple MPS). The instructions below are kept for users who prefer to manage the venv and requirements directly.
 
 ### 4.1 Prerequisites Checklist
 
@@ -352,15 +352,15 @@ The `chatterbox-tts` engine and this server rely on PyTorch. To enable CUDA acce
     *   **Your OS:** Select your operating system (Linux or Windows).
     *   **Package:** Pip
     *   **Language:** Python
-    *   **Compute Platform:** Select a CUDA version (e.g., CUDA 11.8, CUDA 12.1). **Crucially, choose a CUDA version that is compatible with (less than or equal to) the CUDA version reported by your `nvidia-smi` command.**
+    *   **Compute Platform:** Select a CUDA version (e.g., CUDA 12.6, CUDA 12.8). **Crucially, choose a CUDA version that is compatible with (less than or equal to) the CUDA version reported by your `nvidia-smi` command.**
 3.  The website will generate a `pip install` command. Copy this command.
 4.  In your **activated virtual environment**, first uninstall any existing CPU-only PyTorch versions that might have been installed by `requirements.txt`:
     ```bash
     pip uninstall torch torchvision torchaudio -y
     ```
-5.  Then, paste and run the command obtained from the PyTorch website. Example (for CUDA 12.1, **replace with your specific command**):
+5.  Then, paste and run the command obtained from the PyTorch website. Example (for CUDA 12.6, **replace with your specific command**):
     ```bash
-    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
     ```
 
 #### 4.5.3 Verification
@@ -413,7 +413,7 @@ For Apple Silicon Macs (M1, M2, M3, etc.), follow this specific installation seq
 5. **Install remaining dependencies (if not already installed):**
    ```bash
    pip install --no-deps s3tokenizer
-   pip install onnx==1.16.0
+   pip install onnx==1.17.0
    ```
 
 6. **Configure MPS device in config.yaml:**
@@ -788,7 +788,7 @@ This section provides guidance on common issues encountered with the Chatterbox 
 | :-------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Server Fails to Start**                     | Port conflict; Python environment issues; missing critical dependencies; `config.yaml` corruption.                 | Check terminal logs for specific error messages. Ensure selected port is free. Verify virtual environment activation and `pip install -r requirements.txt`. Delete `config.yaml` to regenerate on next start.       |
 | **Apple Silicon (MPS) Not Available**          | macOS version too old; non-Apple Silicon Mac; incorrect PyTorch version; device not configured properly.           | Ensure macOS 12.3+, Apple Silicon Mac (M1/M2/M3+). Install PyTorch first: `pip install torch torchvision torchaudio`. Set `device: mps` in `config.yaml`. Verify: `python -c "import torch; print(torch.backends.mps.is_available())"`|
-| **Apple Silicon Installation Conflicts**       | Version conflicts between PyTorch and chatterbox-tts dependencies; ONNX build failures.                           | Follow exact Apple Silicon installation sequence in Section 4.5.1. Install PyTorch first, then use `--no-deps` for chatterbox-tts. Use `pip install onnx==1.16.0` for compatible ONNX version.                    |
+| **Apple Silicon Installation Conflicts**       | Version conflicts between PyTorch and chatterbox-tts dependencies; ONNX build failures.                           | Follow exact Apple Silicon installation sequence in Section 4.5.1. Install PyTorch first, then use `--no-deps` for chatterbox-tts. Use `pip install onnx==1.17.0` for compatible ONNX version.                    |
 | **"CUDA not available" or Slow Performance**  | NVIDIA drivers not installed/updated; incorrect PyTorch (CUDA) version; GPU not selected/available.                | Follow Section [4.5 GPU Acceleration Setup (NVIDIA)](#45-gpu-acceleration-setup-nvidia). Set `tts_engine.device` to `cuda` in `config.yaml`. Check `nvidia-smi`.                                                    |
 | **VRAM Out of Memory (OOM) Errors**           | GPU has insufficient VRAM for the model; other applications consuming GPU memory.                                  | Ensure GPU meets minimum requirements. Close other GPU-heavy applications. If problem persists, consider a GPU with more VRAM. For very long texts, ensure chunking is active and `chunk_size` is reasonable.    |
 | **Model Download Fails**                      | Internet connectivity issues; Hugging Face Hub issues; incorrect `model.repo_id` in `config.yaml`; cache problems. | Check internet connection. Verify `model.repo_id`. Try clearing Hugging Face cache (`HF_HOME` or default location).                                                                                                   |

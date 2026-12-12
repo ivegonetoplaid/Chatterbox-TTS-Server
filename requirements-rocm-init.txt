@@ -1,17 +1,16 @@
 # requirements-rocm-init.txt
 #
 # ROCm PyTorch stack - MUST be installed BEFORE requirements-rocm.txt
-# Uses PyTorch's official ROCm 6.1 wheel index which provides torch 2.5.1
-# with ROCm support (matching chatterbox-tts requirements).
+# Uses PyTorch's official ROCm 7.2 wheel index. torch stays >= 2.6
+# (CVE-2025-32434) and matches the version pinned for the CUDA paths.
 #
 # The Dockerfile.rocm and start.py handle this automatically.
 # For manual installation:
 #   pip install -r requirements-rocm-init.txt
 #   pip install -r requirements-rocm.txt
-#   pip install --no-deps git+https://github.com/devnen/chatterbox-v2.git@master
+#   pip install --no-deps git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
 
--i https://download.pytorch.org/whl/rocm6.1
-torch==2.5.1
-torchaudio==2.5.1
-torchvision==0.20.1
-pytorch_triton_rocm==3.1.0
+-i https://download.pytorch.org/whl/rocm7.2
+torch==2.11.0+rocm7.2
+torchaudio==2.11.0+rocm7.2
+torchvision==0.26.0+rocm7.2
