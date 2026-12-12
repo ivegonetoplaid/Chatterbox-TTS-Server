@@ -428,7 +428,7 @@ def load_model() -> bool:
 
 # One request at a time from seeding through voice selection, generate and the cache insert.
 # The model keeps the current voice in model.conds: prepare_conditionals (or a cache hit) writes
-# it and generate reads it. server.py runs streaming chunks in executor threads, so without this
+# it and generate reads it. server.py runs every synthesize call in a worker thread, so without this
 # an overlapping request could swap in its voice mid-request, and the first request would speak
 # with the second's voice and cache the second's conditionals under its own key.
 _synthesize_lock = threading.Lock()

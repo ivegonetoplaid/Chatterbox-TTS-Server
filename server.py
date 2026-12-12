@@ -1071,7 +1071,8 @@ async def custom_tts_endpoint(
     for i, chunk in enumerate(text_chunks):
         logger.info(f"Synthesizing chunk {i+1}/{len(text_chunks)}...")
         try:
-            chunk_audio_tensor, chunk_sr_from_engine = engine.synthesize(
+            chunk_audio_tensor, chunk_sr_from_engine = await asyncio.to_thread(
+                engine.synthesize,
                 text=chunk,
                 audio_prompt_path=(
                     str(audio_prompt_path_for_engine)
@@ -1441,7 +1442,8 @@ async def openai_speech_endpoint(request: OpenAISpeechRequest):
         for i, chunk_text in enumerate(text_chunks):
             chunk_seed = seed_to_use + i if seed_to_use is not None and seed_to_use >= 0 else seed_to_use
 
-            audio_tensor, sr = engine.synthesize(
+            audio_tensor, sr = await asyncio.to_thread(
+                engine.synthesize,
                 text=chunk_text,
                 audio_prompt_path=str(audio_prompt_path),
                 temperature=get_gen_default_temperature(),
