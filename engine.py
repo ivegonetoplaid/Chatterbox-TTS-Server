@@ -1,10 +1,12 @@
 # File: engine.py
 # Core TTS model loading and speech generation logic.
 
+import functools
 import gc
 import logging
 import os
 import random
+import threading
 import numpy as np
 import torch
 from typing import Optional, Tuple
@@ -424,6 +426,24 @@ def load_model() -> bool:
         return False
 
 
+# One request at a time from seeding through voice selection, generate and the cache insert.
+# The model keeps the current voice in model.conds: prepare_conditionals (or a cache hit) writes
+# it and generate reads it. server.py runs streaming chunks in executor threads, so without this
+# an overlapping request could swap in its voice mid-request, and the first request would speak
+# with the second's voice and cache the second's conditionals under its own key.
+_synthesize_lock = threading.Lock()
+
+
+def _one_at_a_time(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with _synthesize_lock:
+            return fn(*args, **kwargs)
+
+    return wrapper
+
+
+@_one_at_a_time
 def synthesize(
     text: str,
     audio_prompt_path: Optional[str] = None,
