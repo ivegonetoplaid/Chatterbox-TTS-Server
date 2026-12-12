@@ -446,6 +446,11 @@ async def get_model_info_endpoint():
         )
 
 
+@app.get("/api/health", tags=["Model Information"])
+async def health_endpoint():
+    return engine.health()
+
+
 # --- API Endpoint for Initial UI Data ---
 @app.get("/api/ui/initial-data", tags=["UI Helpers"])
 async def get_ui_initial_data():

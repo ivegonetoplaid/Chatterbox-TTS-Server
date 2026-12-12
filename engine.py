@@ -239,6 +239,26 @@ def _get_model_class(selector: str) -> tuple:
     return ChatterboxTTS, "original"
 
 
+def _rss_mib() -> Optional[float]:
+    try:
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    return round(int(line.split()[1]) / 1024, 1)
+    except OSError:
+        pass
+    return None
+
+
+def health() -> dict:
+    """Liveness plus the process's memory use. An unloaded model is a normal state."""
+    info = {"ok": True, "model_loaded": MODEL_LOADED, "rss_mib": _rss_mib()}
+    if torch.cuda.is_available():
+        info["cuda_allocated_mib"] = round(torch.cuda.memory_allocated() / 2**20, 1)
+        info["cuda_reserved_mib"] = round(torch.cuda.memory_reserved() / 2**20, 1)
+    return info
+
+
 def get_model_info() -> dict:
     """
     Returns information about the currently loaded model.
