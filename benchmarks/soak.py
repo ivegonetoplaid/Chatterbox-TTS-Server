@@ -4,8 +4,9 @@ It sends `--requests` requests one at a time, with texts of mixed lengths (singl
 sentences, some with paralinguistic tags) and the given voices, mostly to /v1/audio/speech and a
 share to /tts. Every `--sample-every` requests it reads /api/health, which reports the server
 process's RSS and CUDA memory, and writes a row to a TSV. After the run it fits a line to RSS and
-to reserved CUDA memory against the request count from `--warmup` on, and fails if either fitted
-growth exceeds `--max-growth-mib`. Pass many voices to exercise the voice conditioning cache.
+to reserved CUDA memory (when the server reports CUDA) against the request count from `--warmup`
+on, and fails if either fitted growth exceeds `--max-growth-mib`. Pass many voices to exercise
+the voice conditioning cache.
 
 The warm-up is long because a healthy server's memory grows with each new input shape, not with
 each request: native per-shape caches (in the process heap and the CUDA allocator) fill as new
@@ -176,26 +177,42 @@ def main():
     if failed:
         print(failed, file=sys.stderr)
         sys.exit(2)
-    over = False
-    for metric in GATED:
-        fit = [(n, m[metric]) for n, m in samples if n >= a.warmup and m[metric] is not None]
+    lines, ok = check_growth(samples, a.warmup, a.max_growth_mib)
+    print("\n".join(lines))
+    if not ok:
+        sys.exit(1)
+    print("PASS")
+
+
+def check_growth(samples, warmup, max_growth_mib):
+    """Gate the fitted growth of each metric the server reports. Returns (report lines, passed).
+
+    `samples` is a list of (request count, {metric: MiB or None}). RSS is always gated. CUDA
+    memory is gated only when the server reported it at least once: /api/health leaves the CUDA
+    fields out on a server without CUDA.
+    """
+    reports_cuda = any(m.get("cuda_reserved_mib") is not None for _, m in samples)
+    gated = [g for g in GATED if g == "rss_mib" or reports_cuda]
+    lines, ok = [], True
+    for metric in gated:
+        fit = [(n, m[metric]) for n, m in samples if n >= warmup and m.get(metric) is not None]
         if len(fit) < MIN_FIT_SAMPLES:
             # A gate that measured nothing must not pass: too few requests, a warm-up past the
-            # end of the run, or a server that doesn't report this metric.
-            print(f"FAIL: {metric} has {len(fit)} samples after the warm-up; the growth fit "
-                  f"needs at least {MIN_FIT_SAMPLES} (raise --requests or lower --warmup/--sample-every)")
-            over = True
+            # end of the run, or health samples that dropped the metric.
+            lines.append(f"FAIL: {metric} has {len(fit)} samples after the warm-up; the growth fit "
+                         f"needs at least {MIN_FIT_SAMPLES} (raise --requests or lower --warmup/--sample-every)")
+            ok = False
             continue
         slope = fit_slope([n for n, _ in fit], [v for _, v in fit])
         growth = slope * (fit[-1][0] - fit[0][0])
-        print(f"{metric} from request {fit[0][0]} to {fit[-1][0]}: {fit[0][1]:.0f} -> {fit[-1][1]:.0f} MiB, "
-              f"fitted growth {growth:+.1f} MiB ({slope * 1000:+.1f} per 1000 requests)")
-        if growth > a.max_growth_mib:
-            print(f"FAIL: {metric} fitted growth {growth:.1f} MiB is over the {a.max_growth_mib} MiB limit")
-            over = True
-    if over:
-        sys.exit(1)
-    print("PASS")
+        lines.append(f"{metric} from request {fit[0][0]} to {fit[-1][0]}: {fit[0][1]:.0f} -> {fit[-1][1]:.0f} MiB, "
+                     f"fitted growth {growth:+.1f} MiB ({slope * 1000:+.1f} per 1000 requests)")
+        if growth > max_growth_mib:
+            lines.append(f"FAIL: {metric} fitted growth {growth:.1f} MiB is over the {max_growth_mib} MiB limit")
+            ok = False
+    if not reports_cuda:
+        lines.append("cuda_reserved_mib not gated: the server reported no CUDA memory")
+    return lines, ok
 
 
 if __name__ == "__main__":
