@@ -105,7 +105,7 @@ if MULTILINGUAL_AVAILABLE:
 else:
     logger.info("ChatterboxMultilingualTTS not available in installed chatterbox package.")
 
-# Model selector whitelist - maps config values to model types
+# Model selector whitelist - maps config values to model variants
 MODEL_SELECTOR_MAP = {
     # Original model selectors
     "chatterbox": "original",
@@ -115,22 +115,47 @@ MODEL_SELECTOR_MAP = {
     "chatterbox-turbo": "turbo",
     "turbo": "turbo",
     "resembleai/chatterbox-turbo": "turbo",
+    # Nano model selectors
+    "chatterbox-nano": "nano",
+    "nano": "nano",
+    "resembleai/chatterbox-nano": "nano",
     # Multilingual model selectors
     "chatterbox-multilingual": "multilingual",
     "multilingual": "multilingual",
+    "chatterbox-multilingual-v3": "multilingual-v3",
+    "multilingual-v3": "multilingual-v3",
 }
 
-# Paralinguistic tags supported by Turbo model
+MODEL_VARIANTS = {
+    "original": ("original", {}),
+    "turbo": ("turbo", {}),
+    "nano": ("turbo", {"nano": True}),
+    "multilingual": ("multilingual", {}),
+    "multilingual-v3": ("multilingual", {"t3_model": "v3"}),
+}
+
+# Paralinguistic tags of the Turbo-family tokenizer: the added tokens in
+# ResembleAI/chatterbox-turbo added_tokens.json (IDs 50257-50275).
 TURBO_PARALINGUISTIC_TAGS = [
-    "laugh",
+    "advertisement",
+    "angry",
     "chuckle",
-    "sigh",
-    "gasp",
-    "cough",
     "clear throat",
-    "sniff",
+    "cough",
+    "crying",
+    "dramatic",
+    "fear",
+    "gasp",
     "groan",
+    "happy",
+    "laugh",
+    "narration",
+    "sarcastic",
     "shush",
+    "sigh",
+    "sniff",
+    "surprised",
+    "whispering",
 ]
 
 # --- BF16 optimization flag ---
@@ -161,7 +186,8 @@ model_device: Optional[str] = (
 )
 
 # Track which model type is loaded
-loaded_model_type: Optional[str] = None  # "original" or "turbo"
+loaded_model_type: Optional[str] = None
+loaded_model_variant: Optional[str] = None
 loaded_model_class_name: Optional[str] = None  # "ChatterboxTTS" or "ChatterboxTurboTTS"
 
 # Voice conditioning cache: avoids re-encoding the same voice file on every request.
@@ -241,54 +267,38 @@ def _get_model_class(selector: str) -> tuple:
         selector: The value from config model.repo_id
 
     Returns:
-        Tuple of (model_class, model_type_string)
+        Tuple of (model_class, variant), where variant is a MODEL_VARIANTS key
 
     Raises:
         ImportError: If Turbo or Multilingual is selected but not available in the package
     """
-    selector_normalized = selector.lower().strip()
-    model_type = MODEL_SELECTOR_MAP.get(selector_normalized)
+    variant = MODEL_SELECTOR_MAP.get(selector.lower().strip())
 
-    if model_type == "turbo":
-        if not TURBO_AVAILABLE:
-            raise ImportError(
-                f"Model selector '{selector}' requires ChatterboxTurboTTS, "
-                f"but it is not available in the installed chatterbox package. "
-                f"Please update the chatterbox-tts package to the latest version, "
-                f"or use 'chatterbox' to select the original model."
-            )
-        logger.info(
-            f"Model selector '{selector}' resolved to Turbo model (ChatterboxTurboTTS)"
-        )
-        return ChatterboxTurboTTS, "turbo"
-
-    if model_type == "multilingual":
-        if not MULTILINGUAL_AVAILABLE:
-            raise ImportError(
-                f"Model selector '{selector}' requires ChatterboxMultilingualTTS, "
-                f"but it is not available in the installed chatterbox package. "
-                f"Please update the chatterbox-tts package to the latest version, "
-                f"or use 'chatterbox' to select the original model."
-            )
-        logger.info(
-            f"Model selector '{selector}' resolved to Multilingual model (ChatterboxMultilingualTTS)"
-        )
-        return ChatterboxMultilingualTTS, "multilingual"
-
-    if model_type == "original":
-        logger.info(
-            f"Model selector '{selector}' resolved to Original model (ChatterboxTTS)"
+    if variant is None:
+        logger.warning(
+            f"Unknown model selector '{selector}'. "
+            f"Valid values: {', '.join(MODEL_SELECTOR_MAP)}. "
+            f"Defaulting to original ChatterboxTTS model."
         )
         return ChatterboxTTS, "original"
 
-    # Unknown selector - default to original with warning
-    logger.warning(
-        f"Unknown model selector '{selector}'. "
-        f"Valid values: chatterbox, chatterbox-turbo, chatterbox-multilingual, original, turbo, multilingual, "
-        f"ResembleAI/chatterbox, ResembleAI/chatterbox-turbo. "
-        f"Defaulting to original ChatterboxTTS model."
+    family = MODEL_VARIANTS[variant][0]
+    model_class = {
+        "original": ChatterboxTTS,
+        "turbo": ChatterboxTurboTTS,
+        "multilingual": ChatterboxMultilingualTTS,
+    }[family]
+    if model_class is None:
+        raise ImportError(
+            f"Model selector '{selector}' requires the {family} model class, "
+            f"but it is not available in the installed chatterbox package. "
+            f"Please update the chatterbox-tts package to the latest version, "
+            f"or use 'chatterbox' to select the original model."
+        )
+    logger.info(
+        f"Model selector '{selector}' resolved to {variant} ({model_class.__name__})"
     )
-    return ChatterboxTTS, "original"
+    return model_class, variant
 
 
 def get_model_info() -> dict:
@@ -302,6 +312,7 @@ def get_model_info() -> dict:
     return {
         "loaded": MODEL_LOADED,
         "type": loaded_model_type,  # "original", "turbo", or "multilingual"
+        "variant": loaded_model_variant,
         "class_name": loaded_model_class_name,
         "device": model_device,
         "sample_rate": chatterbox_model.sr if chatterbox_model else None,
@@ -329,7 +340,7 @@ def load_model() -> bool:
         bool: True if the model was loaded successfully, False otherwise.
     """
     global chatterbox_model, MODEL_LOADED, model_device
-    global loaded_model_type, loaded_model_class_name
+    global loaded_model_type, loaded_model_variant, loaded_model_class_name
 
     if MODEL_LOADED:
         logger.info("TTS model is already loaded.")
@@ -405,19 +416,22 @@ def load_model() -> bool:
 
         try:
             # Determine which model class to use
-            model_class, model_type = _get_model_class(model_selector)
+            model_class, model_variant = _get_model_class(model_selector)
+            model_type, load_kwargs = MODEL_VARIANTS[model_variant]
 
             logger.info(
                 f"Initializing {model_class.__name__} on device '{model_device}'..."
             )
-            logger.info(f"Model type: {model_type}")
+            logger.info(f"Model variant: {model_variant}")
             if model_type == "turbo":
                 logger.info(
                     f"Turbo model supports paralinguistic tags: {TURBO_PARALINGUISTIC_TAGS}"
                 )
 
             # Load the model using from_pretrained - handles HuggingFace downloads automatically
-            chatterbox_model = model_class.from_pretrained(device=model_device)
+            chatterbox_model = model_class.from_pretrained(
+                device=model_device, **load_kwargs
+            )
 
             # Convert T3 to bfloat16 if enabled.
             # Token generation is memory-bandwidth bound; bf16 halves bytes read per
@@ -432,6 +446,7 @@ def load_model() -> bool:
 
             # Store model metadata
             loaded_model_type = model_type
+            loaded_model_variant = model_variant
             loaded_model_class_name = model_class.__name__
 
             logger.info(f"Successfully loaded {model_class.__name__} on {model_device}")
@@ -580,7 +595,7 @@ def unload_model() -> bool:
     Returns:
         bool: True if the model was unloaded successfully, False otherwise.
     """
-    global chatterbox_model, MODEL_LOADED, model_device, loaded_model_type, loaded_model_class_name
+    global chatterbox_model, MODEL_LOADED, model_device, loaded_model_type, loaded_model_variant, loaded_model_class_name
 
     logger.info("Initiating model unload sequence...")
 
@@ -594,6 +609,7 @@ def unload_model() -> bool:
     MODEL_LOADED = False
     model_device = None
     loaded_model_type = None
+    loaded_model_variant = None
     loaded_model_class_name = None
 
     # 3. Force Python Garbage Collection
@@ -628,7 +644,7 @@ def reload_model() -> bool:
     Returns:
         bool: True if the new model loaded successfully, False otherwise.
     """
-    global chatterbox_model, MODEL_LOADED, model_device, loaded_model_type, loaded_model_class_name, _conds_cache
+    global chatterbox_model, MODEL_LOADED, model_device, loaded_model_type, loaded_model_variant, loaded_model_class_name, _conds_cache
 
     logger.info("Initiating model hot-swap/reload sequence...")
 
@@ -641,6 +657,7 @@ def reload_model() -> bool:
     # 2. Reset state flags and clear voice cache (conds are model-specific)
     MODEL_LOADED = False
     loaded_model_type = None
+    loaded_model_variant = None
     loaded_model_class_name = None
     _conds_cache.clear()
     logger.info("Voice conditioning cache cleared.")

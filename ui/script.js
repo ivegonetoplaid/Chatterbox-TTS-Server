@@ -135,7 +135,64 @@ document.addEventListener('DOMContentLoaded', async function () {
     const modelStatusText = document.getElementById('model-status-text');
     const applyModelBtn = document.getElementById('apply-model-btn');
     const paralinguisticTagsSection = document.getElementById('paralinguistic-tags-section');
-    const tagButtons = document.querySelectorAll('.tag-btn');
+    const tagButtonsContainer = document.getElementById('tag-buttons-container');
+
+    const TAG_EMOJI = {
+        'advertisement': '📢',
+        'angry': '😠',
+        'chuckle': '😊',
+        'clear throat': '🗣️',
+        'cough': '🤧',
+        'crying': '😢',
+        'dramatic': '🎭',
+        'fear': '😨',
+        'gasp': '😲',
+        'groan': '😩',
+        'happy': '😃',
+        'laugh': '😄',
+        'narration': '📖',
+        'sarcastic': '😏',
+        'shush': '🤫',
+        'sigh': '😮‍💨',
+        'sniff': '👃',
+        'surprised': '😮',
+        'whispering': '🤐'
+    };
+
+    const SELECTOR_BY_VARIANT = {
+        'original': 'chatterbox',
+        'turbo': 'chatterbox-turbo',
+        'nano': 'chatterbox-nano',
+        'multilingual': 'chatterbox-multilingual',
+        'multilingual-v3': 'chatterbox-multilingual-v3'
+    };
+
+    const BADGE_TEXT_BY_VARIANT = {
+        'turbo': '⚡ Turbo',
+        'nano': '⚡ Nano',
+        'multilingual': '🌍 Multilingual',
+        'multilingual-v3': '🌍 Multilingual v3'
+    };
+
+    function selectorForModel(modelInfo) {
+        return SELECTOR_BY_VARIANT[modelInfo?.variant] || 'chatterbox';
+    }
+
+    function populateTagButtons(tags) {
+        if (!tagButtonsContainer) return;
+        tagButtonsContainer.querySelectorAll('.tag-btn').forEach(btn => btn.remove());
+        (tags || []).forEach(tag => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'tag-btn';
+            const bracketedTag = `[${tag}]`;
+            button.title = `Insert ${bracketedTag} tag`;
+            const emoji = TAG_EMOJI[tag];
+            button.textContent = emoji ? `${emoji} ${tag}` : tag;
+            button.addEventListener('click', () => insertTagAtCursor(bracketedTag));
+            tagButtonsContainer.appendChild(button);
+        });
+    }
 
 
     // Handle voice mode selection visual feedback
@@ -320,12 +377,9 @@ document.addEventListener('DOMContentLoaded', async function () {
             modelIndicator.classList.remove('hidden');
 
             // Use simplified modifier classes
-            if (modelInfo.type === 'turbo') {
-                modelBadge.className = 'model-badge turbo';
-                modelBadgeText.textContent = '⚡ Turbo';
-            } else if (modelInfo.type === 'multilingual') {
-                modelBadge.className = 'model-badge multilingual';
-                modelBadgeText.textContent = '🌍 Multilingual';
+            if (modelInfo.type === 'turbo' || modelInfo.type === 'multilingual') {
+                modelBadge.className = `model-badge ${modelInfo.type}`;
+                modelBadgeText.textContent = BADGE_TEXT_BY_VARIANT[modelInfo.variant];
             } else {
                 modelBadge.className = 'model-badge original';
                 modelBadgeText.textContent = 'Original';
@@ -347,12 +401,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         // Update model selector dropdown to match loaded model
         if (modelSelect && !modelChangesPending) {
-            let selectorValue = 'chatterbox';
-            if (modelInfo.type === 'turbo') {
-                selectorValue = 'chatterbox-turbo';
-            } else if (modelInfo.type === 'multilingual') {
-                selectorValue = 'chatterbox-multilingual';
-            }
+            const selectorValue = selectorForModel(modelInfo);
             modelSelect.value = selectorValue;
             selectedModelSelector = selectorValue;
         }
@@ -364,6 +413,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         // Show/hide paralinguistic tags section (Turbo only)
         if (paralinguisticTagsSection) {
             if (modelInfo.type === 'turbo' && modelInfo.supports_paralinguistic_tags) {
+                populateTagButtons(modelInfo.available_paralinguistic_tags);
                 paralinguisticTagsSection.classList.remove('hidden');
             } else {
                 paralinguisticTagsSection.classList.add('hidden');
@@ -462,12 +512,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (!modelSelect) return;
 
         const newSelector = modelSelect.value;
-        let currentSelector = 'chatterbox';
-        if (currentModelInfo?.type === 'turbo') {
-            currentSelector = 'chatterbox-turbo';
-        } else if (currentModelInfo?.type === 'multilingual') {
-            currentSelector = 'chatterbox-multilingual';
-        }
+        const currentSelector = selectorForModel(currentModelInfo);
 
         if (newSelector !== currentSelector) {
             modelChangesPending = true;
@@ -757,16 +802,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (applyModelBtn) {
             applyModelBtn.addEventListener('click', applyModelChange);
         }
-
-        // NEW: Tag button listeners
-        tagButtons.forEach(button => {
-            button.addEventListener('click', (e) => {
-                const tag = e.currentTarget.getAttribute('data-tag');
-                if (tag) {
-                    insertTagAtCursor(tag);
-                }
-            });
-        });
     }
 
     // --- Dynamic UI Population ---

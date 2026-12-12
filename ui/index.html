@@ -64,8 +64,10 @@
                                         <label for="model-select" class="form-label">Active Model:</label>
                                         <select id="model-select" name="model_selector" class="form-select wide">
                                             <option value="chatterbox-turbo">Chatterbox Turbo (Fast, English)</option>
+                                            <option value="chatterbox-nano">Chatterbox Nano (Fastest, English)</option>
                                             <option value="chatterbox">Chatterbox Original (English)</option>
                                             <option value="chatterbox-multilingual">Chatterbox Multilingual (23 Languages)</option>
+                                            <option value="chatterbox-multilingual-v3">Chatterbox Multilingual v3 (23 Languages)</option>
                                         </select>
                                     </div>
                                     <div id="model-status" class="model-status">
@@ -100,26 +102,8 @@
 
                             <!-- Paralinguistic Tags Section (Turbo only) -->
                             <div id="paralinguistic-tags-section" class="form-group hidden">
-                                <div class="flex-row flex-wrap items-center gap-2">
+                                <div id="tag-buttons-container" class="flex-row flex-wrap items-center gap-2">
                                     <span class="form-label mr-2">Insert Tag:</span>
-                                    <button type="button" class="tag-btn" data-tag="[laugh]"
-                                        title="Insert [laugh] tag">😄 laugh</button>
-                                    <button type="button" class="tag-btn" data-tag="[chuckle]"
-                                        title="Insert [chuckle] tag">😊 chuckle</button>
-                                    <button type="button" class="tag-btn" data-tag="[sigh]"
-                                        title="Insert [sigh] tag">😮‍💨 sigh</button>
-                                    <button type="button" class="tag-btn" data-tag="[gasp]" title="Insert [gasp] tag">😲
-                                        gasp</button>
-                                    <button type="button" class="tag-btn" data-tag="[cough]"
-                                        title="Insert [cough] tag">🤧 cough</button>
-                                    <button type="button" class="tag-btn" data-tag="[clear throat]"
-                                        title="Insert [clear throat] tag">🗣️ clear throat</button>
-                                    <button type="button" class="tag-btn" data-tag="[sniff]"
-                                        title="Insert [sniff] tag">👃 sniff</button>
-                                    <button type="button" class="tag-btn" data-tag="[groan]"
-                                        title="Insert [groan] tag">😩 groan</button>
-                                    <button type="button" class="tag-btn" data-tag="[shush]"
-                                        title="Insert [shush] tag">🤫 shush</button>
                                 </div>
                                 <p class="form-hint mt-2">Click a tag to insert it at your cursor position. Tags produce
                                     natural vocal reactions in the generated audio.</p>

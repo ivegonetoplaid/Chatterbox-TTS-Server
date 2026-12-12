@@ -800,10 +800,12 @@ The server relies exclusively on `config.yaml` for runtime configuration.
 **Model selection:** set `model.repo_id` to one of:
 
 - `chatterbox` (or `original`) — Original 0.5B English model with emotion exaggeration.
-- `chatterbox-turbo` (or `turbo`) — 350M Turbo model with paralinguistic tags (`[laugh]`, `[cough]`, `[chuckle]`).
-- `chatterbox-multilingual` (or `multilingual`) — 0.5B multilingual model with 23-language support.
+- `chatterbox-turbo` (or `turbo`) — 350M Turbo model with 19 paralinguistic tags: `[advertisement]`, `[angry]`, `[chuckle]`, `[clear throat]`, `[cough]`, `[crying]`, `[dramatic]`, `[fear]`, `[gasp]`, `[groan]`, `[happy]`, `[laugh]`, `[narration]`, `[sarcastic]`, `[shush]`, `[sigh]`, `[sniff]`, `[surprised]`, `[whispering]`. The default.
+- `chatterbox-nano` (or `nano`) — 110M model with Turbo's architecture and the same tags; fastest, and the lightest on CPU.
+- `chatterbox-multilingual` (or `multilingual`) — 0.5B multilingual model (v2 checkpoint) with 23-language support.
+- `chatterbox-multilingual-v3` (or `multilingual-v3`) — the same model with Resemble's v3 multilingual checkpoint.
 
-All three are hot-swappable from the Web UI engine dropdown without a server restart.
+All of them are hot-swappable from the Web UI engine dropdown without a server restart.
 
 ## 🔐 Security
 

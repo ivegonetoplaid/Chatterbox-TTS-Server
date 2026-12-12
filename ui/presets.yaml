@@ -7,7 +7,7 @@
 # ⚡ TURBO MODEL DEMONSTRATIONS (Paralinguistic Tags)
 # ============================================================================
 # These presets utilize tags supported ONLY by the Chatterbox Turbo model.
-# Tags: [laugh], [chuckle], [sigh], [gasp], [cough], [clear throat], [sniff], [groan], [shush]
+# Tags: the 19 listed in available_paralinguistic_tags of GET /api/model-info
 # If used with the Original model, these tags will be spoken literally or be ignored.
 
 - name: "⚡ Turbo: Tech Support Meltdown"
