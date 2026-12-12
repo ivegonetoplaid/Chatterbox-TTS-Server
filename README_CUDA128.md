@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide provides instructions for running Chatterbox TTS Server with **CUDA 12.8 and PyTorch 2.9.0**, which includes support for the new **RTX 5090 and Blackwell architecture (sm_120)** GPUs.
+This guide provides instructions for running Chatterbox TTS Server with **CUDA 12.8 and PyTorch 2.11.0**, which includes support for the new **RTX 5090 and Blackwell architecture (sm_120)** GPUs.
 
 ## Who Needs This?
 
@@ -11,7 +11,7 @@ Use the CUDA 12.8 configuration if you have:
 - CUDA compute capability **sm_120** or newer
 - CUDA 12.8+ drivers installed on your system (driver version 570+)
 
-**For older GPUs (RTX 20/30/40 series)**, continue using the standard NVIDIA configuration with CUDA 12.1.
+**For older GPUs (RTX 20/30/40 series)**, continue using the standard NVIDIA configuration with CUDA 12.6.
 
 ## Quick Start (Recommended)
 
@@ -113,7 +113,7 @@ source venv/bin/activate
 # Upgrade pip
 pip install --upgrade pip
 
-# Install dependencies (PyTorch 2.9.0 + other requirements)
+# Install dependencies (PyTorch 2.11.0 + other requirements)
 pip install -r requirements-nvidia-cu128.txt
 
 # IMPORTANT: Install Chatterbox separately with --no-deps
@@ -139,7 +139,7 @@ python -c "import torch; print(f'PyTorch: {torch.__version__}'); print(f'CUDA Av
 
 Expected output should include:
 ```
-PyTorch: 2.9.0+cu128
+PyTorch: 2.11.0+cu128
 CUDA Available: True
 GPU: NVIDIA GeForce RTX 5090
 Supported Architectures: ['sm_70', 'sm_75', 'sm_80', 'sm_86', 'sm_90', 'sm_100', 'sm_120']
@@ -192,7 +192,7 @@ This error means PyTorch doesn't support your GPU's compute capability. This typ
    ```bash
    python -c "import torch; print(torch.__version__)"
    ```
-   Should show `2.9.0+cu128` or similar with `cu128`.
+   Should show `2.11.0+cu128` or similar with `cu128`.
 
 2. **PyTorch was downgraded** - This can happen if Chatterbox was installed without `--no-deps`. Reinstall:
    ```bash
@@ -260,7 +260,7 @@ Subsequent starts will be much faster.
 
 | GPU Generation | Architecture | Compute Capability | Installation Option | PyTorch Version |
 |----------------|--------------|-------------------|---------------------|-----------------|
-| RTX 5090 / Blackwell | Blackwell | sm_120 | `--nvidia-cu128` | 2.9.0+cu128 |
+| RTX 5090 / Blackwell | Blackwell | sm_120 | `--nvidia-cu128` | 2.11.0+cu128 |
 | DGX Spark / GB10 | Blackwell | sm_121 | Docker `cu130` | 2.10.0+cu130 |
 | RTX 4090 / Ada | Ada Lovelace | sm_89 | `--nvidia` | 2.11.0+cu126 |
 | RTX 3090 / Ampere | Ampere | sm_86 | `--nvidia` | 2.11.0+cu126 |
@@ -293,13 +293,13 @@ python start.py --reinstall --nvidia-cu128
 
 ## Switching Between CUDA Versions
 
-### From CUDA 12.1 to CUDA 12.8
+### From CUDA 12.6 to CUDA 12.8
 
 ```bash
 python start.py --reinstall --nvidia-cu128
 ```
 
-### From CUDA 12.8 to CUDA 12.1
+### From CUDA 12.8 to CUDA 12.6
 
 ```bash
 python start.py --reinstall --nvidia
@@ -317,7 +317,7 @@ docker compose down
 docker compose -f docker-compose-cu128.yml up -d
 ```
 
-### Switch back to CUDA 12.1
+### Switch back to CUDA 12.6
 
 ```bash
 # Stop CUDA 12.8 container

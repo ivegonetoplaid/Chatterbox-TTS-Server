@@ -183,7 +183,7 @@ This server application enhances the underlying `chatterbox-tts` engine with the
 
 *   **Easy Installation & Management:**
     *   🚀 **Automated Launcher** (`start.bat` / `start.sh`) - One-command setup with automatic hardware detection
-    *   🔧 **Multiple GPU Support** - NVIDIA CUDA 12.1, NVIDIA CUDA 12.8 (Blackwell), AMD ROCm, Apple MPS
+    *   🔧 **Multiple GPU Support** - NVIDIA CUDA 12.6, NVIDIA CUDA 12.8 (Blackwell), AMD ROCm, Apple MPS
     *   🔄 **Easy Updates** - Simple `--upgrade` and `--reinstall` commands
     *   📦 **Portable Mode (Windows)** - Self-contained, movable installation — copy to USB, share as zip, run anywhere without Python
     *   🎯 **Skip Menu Options** - Direct installation with `--cpu`, `--nvidia`, `--nvidia-cu128`, `--rocm`, `--portable` flags
@@ -252,7 +252,7 @@ This server application enhances the underlying `chatterbox-tts` engine with the
 *   **Internet:** For downloading dependencies and models from Hugging Face Hub.
 *   **Disk Space:** 10GB+ recommended (for dependencies and model cache).
 *   **(Optional but HIGHLY Recommended for Performance):**
-    *   **NVIDIA GPU (CUDA 12.1):** CUDA-compatible (Maxwell architecture or newer, RTX 20/30/40 series). Check [NVIDIA CUDA GPUs](https://developer.nvidia.com/cuda-gpus).
+    *   **NVIDIA GPU (CUDA 12.6):** CUDA-compatible (Maxwell architecture or newer, RTX 20/30/40 series). Check [NVIDIA CUDA GPUs](https://developer.nvidia.com/cuda-gpus).
     *   **NVIDIA GPU (CUDA 12.8):** RTX 5090 or other Blackwell-based GPUs, driver version 570+.
     *   **NVIDIA Drivers:** Latest version for your GPU/OS ([Download](https://www.nvidia.com/Download/index.aspx)).
     *   **AMD GPU:** ROCm-compatible (e.g., RX 6000/7000 series). Check [AMD ROCm GPUs](https://rocm.docs.amd.com/en/latest/reference/gpu-arch-specs.html).
@@ -268,7 +268,7 @@ This server application enhances the underlying `chatterbox-tts` engine with the
 |----------|--------------------|--------------------|-------------------|
 | CPU Only | `--cpu` | requirements.txt | None |
 | NVIDIA RTX 20/30/40 | `--nvidia` | requirements-nvidia.txt | 525+ |
-| NVIDIA RTX 5090 / Blackwell (sm_120) | `--nvidia-cu128` | requirements-nvidia-cu128.txt (torch 2.9, CUDA 12.8) | 570+ |
+| NVIDIA RTX 5090 / Blackwell (sm_120) | `--nvidia-cu128` | requirements-nvidia-cu128.txt (torch 2.11, CUDA 12.8) | 570+ |
 | NVIDIA DGX Spark / GB10 (sm_121) | Docker only | requirements-nvidia-cu130.txt (torch 2.10, CUDA 13.0) | 580+ |
 | AMD RX 6000/7000 (Linux) | `--rocm` | requirements-rocm.txt | ROCm 6.4+ |
 | AMD Strix Halo (Ryzen AI MAX+) | Docker only | requirements-strixhalo.txt (ROCm 7.2) | ROCm 7.2+ |
@@ -331,7 +331,7 @@ chmod +x start.sh
    [1] CPU Only
        No GPU acceleration - works on any system
 
-   [2] NVIDIA GPU (CUDA 12.1) [DEFAULT]
+   [2] NVIDIA GPU (CUDA 12.6) [DEFAULT]
        Standard for RTX 20/30/40 series
 
    [3] NVIDIA GPU (CUDA 12.8)
@@ -354,7 +354,7 @@ chmod +x start.sh
 | `--reinstall` or `-r` | Remove existing installation and reinstall fresh (shows menu) |
 | `--upgrade` or `-u` | Upgrade to latest version (keeps current hardware selection) |
 | `--cpu` | Install CPU-only version (skip menu) |
-| `--nvidia` | Install NVIDIA CUDA 12.1 version (skip menu) |
+| `--nvidia` | Install NVIDIA CUDA 12.6 version (skip menu) |
 | `--nvidia-cu128` | Install NVIDIA CUDA 12.8 version for RTX 5090/Blackwell (skip menu) |
 | `--rocm` | Install AMD ROCm version (skip menu) |
 | `--portable` | Use portable Python environment on Windows (skip prompt) |
@@ -365,7 +365,7 @@ chmod +x start.sh
 **Examples:**
 
 ```bash
-# Skip menu and install NVIDIA CUDA 12.1 directly
+# Skip menu and install NVIDIA CUDA 12.6 directly
 python start.py --nvidia
 
 # Reinstall with fresh dependencies
@@ -515,7 +515,7 @@ The `requirements.txt` file installs CPU PyTorch and all server dependencies. Ch
 
 ---
 
-### **Option 2: NVIDIA GPU Installation (CUDA 12.1)**
+### **Option 2: NVIDIA GPU Installation (CUDA 12.6)**
 
 For users with NVIDIA GPUs. This provides the best performance for RTX 20/30/40 series.
 
@@ -536,7 +536,7 @@ If `CUDA available:` shows `True`, your setup is correct!
 
 <details>
 <summary><strong>💡 How This Works</strong></summary>
-The `requirements-nvidia.txt` file installs PyTorch with CUDA 12.1 support plus all server dependencies. Chatterbox is installed separately with `--no-deps` to prevent pip from downgrading the CUDA torch to a CPU version or triggering ONNX source builds.
+The `requirements-nvidia.txt` file installs PyTorch 2.11.0 with CUDA 12.6 support plus all server dependencies. Chatterbox is installed separately with `--no-deps` to prevent pip from downgrading the CUDA torch to a CPU version or triggering ONNX source builds.
 </details>
 
 ---
@@ -564,7 +564,7 @@ docker compose -f docker-compose-cu128.yml up -d
 # Make sure your (venv) is active
 pip install --upgrade pip
 
-# Step 1: Install dependencies with PyTorch 2.9.0+cu128 (includes sm_120 support)
+# Step 1: Install dependencies with PyTorch 2.11.0+cu128 (includes sm_120 support)
 pip install -r requirements-nvidia-cu128.txt
 
 # Step 2: Install chatterbox without dependencies (prevents PyTorch downgrade)
@@ -583,7 +583,7 @@ You should see `sm_120` in the architectures list!
 <details>
 <summary><strong>💡 Why CUDA 12.8?</strong></summary>
 
-NVIDIA's Blackwell GPUs (RTX 5060 Ti, 5070, 5070 Ti, 5080, 5090) use compute capability **sm_120**. PyTorch 2.9.0 with CUDA 12.8 includes support for this architecture. Earlier versions (including CUDA 12.1) will fail with the error: `CUDA error: no kernel image is available for execution on the device`.
+NVIDIA's Blackwell GPUs (RTX 5060 Ti, 5070, 5070 Ti, 5080, 5090) use compute capability **sm_120**. PyTorch 2.11.0 with CUDA 12.8 includes support for this architecture. Builds for older CUDA versions (such as CUDA 12.1) will fail with the error: `CUDA error: no kernel image is available for execution on the device`.
 
 See [README_CUDA128.md](README_CUDA128.md) for detailed setup instructions and troubleshooting.
 </details>
@@ -919,7 +919,7 @@ The `--reinstall` flag removes the existing installation completely and shows th
 
 **Changing Hardware Configuration:**
 
-To switch to a different hardware configuration (e.g., from CPU to NVIDIA, or from CUDA 12.1 to CUDA 12.8):
+To switch to a different hardware configuration (e.g., from CPU to NVIDIA, or from CUDA 12.6 to CUDA 12.8):
 
 ```bash
 # Shows menu to select new hardware
@@ -1029,7 +1029,7 @@ After you have updated the code using Method 2 or 3, complete these final steps.
     ```bash
     pip install -r requirements.txt
     ```
-*   **For NVIDIA GPU Systems (CUDA 12.1):**
+*   **For NVIDIA GPU Systems (CUDA 12.6):**
     ```bash
     pip install -r requirements-nvidia.txt
     ```
@@ -1163,7 +1163,7 @@ cd Chatterbox-TTS-Server
 ### 2. Start the Container Based on Your Hardware
 
 #### **For NVIDIA GPU:**
-The default `docker-compose.yml` is configured for NVIDIA RTX 20/30/40 series (CUDA 12.1).
+The default `docker-compose.yml` is configured for NVIDIA RTX 20/30/40 series (CUDA 12.6 PyTorch wheels).
 ```bash
 docker compose up -d --build
 ```
